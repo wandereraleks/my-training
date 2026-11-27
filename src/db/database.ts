@@ -1,0 +1,76 @@
+
+import Dexie, { type Table } from 'dexie';
+
+import type { UUID } from '../entities/base';
+import type { UserProfile } from '../entities/user/model';
+
+import type {
+  Exercise,
+  MuscleGroup,
+  Equipment,
+  ExerciseMuscle,
+  ExerciseEquipment,
+  ExerciseAlternative,
+} from '../entities/exercise/model';
+
+import type {
+  ExerciseMedia,
+  MediaFile,
+} from '../entities/exercise/media';
+
+import type {
+  ExerciseSetup,
+} from '../entities/exercise/setup';
+
+export class MyTrainingDatabase extends Dexie {
+  userProfiles!: Table<UserProfile, UUID>;
+
+  exercises!: Table<Exercise, UUID>;
+  muscleGroups!: Table<MuscleGroup, UUID>;
+  equipment!: Table<Equipment, UUID>;
+
+  exerciseMuscles!: Table<ExerciseMuscle, UUID>;
+  exerciseEquipment!: Table<ExerciseEquipment, UUID>;
+  exerciseAlternatives!: Table<ExerciseAlternative, UUID>;
+
+  exerciseMedia!: Table<ExerciseMedia, UUID>;
+  mediaFiles!: Table<MediaFile, UUID>;
+  exerciseSetups!: Table<ExerciseSetup, UUID>;
+
+  constructor() {
+    super('MyTrainingDB');
+
+    this.version(1).stores({
+      userProfiles: 'id',
+
+      exercises:
+        'id, ownerId, name, activityType, updatedAt',
+
+      muscleGroups:
+        'id, ownerId, name, parentId',
+
+      equipment:
+        'id, ownerId, name',
+
+      exerciseMuscles:
+        'id, ownerId, exerciseId, muscleGroupId, &[exerciseId+muscleGroupId]',
+
+      exerciseEquipment:
+        'id, ownerId, exerciseId, equipmentId, &[exerciseId+equipmentId]',
+
+      exerciseAlternatives:
+        'id, ownerId, exerciseId, alternativeId, &[exerciseId+alternativeId]',
+
+      exerciseMedia:
+        'id, ownerId, exerciseId, fileId, thumbnailId, [exerciseId+sortOrder]',
+
+      mediaFiles:
+        'id, ownerId',
+
+      exerciseSetups:
+        'id, ownerId, exerciseId, equipmentId',
+    });
+  }
+}
+
+export const db = new MyTrainingDatabase();
