@@ -1,9 +1,18 @@
 
 import type { OwnedEntity, UUID } from '../base';
-import type { MediaType, MediaSourceType } from './types';
+
+import type {
+  MediaType,
+  MediaSourceType,
+} from './types';
+
 import type {
   ProcessedImage,
 } from '../../shared/lib/image-processing/types';
+
+import type {
+  ProcessedVideo,
+} from '../../shared/lib/video-processing/types';
 
 export interface MediaFile extends OwnedEntity {
   fileName: string;
@@ -53,4 +62,16 @@ export interface AddExerciseImageInput {
   processedImage: ProcessedImage;
   caption?: string;
   isCover?: boolean;
+}
+
+export interface AddExerciseLocalVideoInput {
+  exerciseId: UUID;
+  processedVideo: ProcessedVideo;
+  caption?: string;
+}
+
+export interface AddExerciseExternalVideoInput {
+  exerciseId: UUID;
+  externalUrl: string;
+  caption?: string;
 }

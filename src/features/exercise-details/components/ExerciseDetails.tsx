@@ -1,20 +1,34 @@
 
-import { useState } from 'react';
+import {
+  useState,
+} from 'react';
 
-import { Repeat2 } from 'lucide-react';
-import ExerciseSetupSection from '../../exercise-setup/components/ExerciseSetupSection';
+import {
+  Repeat2,
+} from 'lucide-react';
+
+import ExerciseSetupSection from
+  '../../exercise-setup/components/ExerciseSetupSection';
 
 import type {
   ExerciseDetailsData,
   ExerciseDetailsTab,
 } from '../types';
 
-import ExerciseSummary from './ExerciseSummary';
-import ExerciseTechnique from './ExerciseTechnique';
-import ExerciseMuscles from './ExerciseMuscles';
+import ExerciseSummary from
+  './ExerciseSummary';
+
+import ExerciseTechnique from
+  './ExerciseTechnique';
+
+import ExerciseMuscles from
+  './ExerciseMuscles';
 
 import ExercisePhotoSection from
   '../../exercise-photos/ExercisePhotoSection';
+
+import ExerciseVideoSection from
+  '../../exercise-videos/ExerciseVideoSection';
 
 import '../exercise-details.css';
 
@@ -58,11 +72,17 @@ export default function ExerciseDetails({
     <div className="exercise-details">
       <ExerciseSummary data={data} />
 
-<ExercisePhotoSection
-  key={data.exercise.id}
-  exerciseId={data.exercise.id}
-  exerciseName={data.exercise.name}
-/>
+      <ExercisePhotoSection
+        key={`photos-${data.exercise.id}`}
+        exerciseId={data.exercise.id}
+        exerciseName={data.exercise.name}
+      />
+
+      <ExerciseVideoSection
+        key={`videos-${data.exercise.id}`}
+        exerciseId={data.exercise.id}
+        exerciseName={data.exercise.name}
+      />
 
       <div
         className="exercise-details-tabs"

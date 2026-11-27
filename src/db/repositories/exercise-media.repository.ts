@@ -8,6 +8,8 @@ import type {
 import type {
   ExerciseMedia,
   AddExerciseImageInput,
+  AddExerciseLocalVideoInput,
+  AddExerciseExternalVideoInput,
 } from '../../entities/exercise/media';
 
 import {
@@ -19,6 +21,11 @@ import {
   createOwnedEntity,
   now,
 } from '../../shared/lib/entity';
+
+import {
+  MAX_VIDEO_SIZE_BYTES,
+  SUPPORTED_VIDEO_MIME_TYPES,
+} from '../../shared/lib/video-processing/config';
 
 import {
   mediaFileRepository,
@@ -40,6 +47,22 @@ export interface ExerciseMediaRepository {
     input: AddExerciseImageInput,
   ): Promise<ExerciseMedia>;
 
+  addLocalVideo(
+    userId: UUID,
+    input: AddExerciseLocalVideoInput,
+  ): Promise<ExerciseMedia>;
+
+  addExternalVideo(
+    userId: UUID,
+    input: AddExerciseExternalVideoInput,
+  ): Promise<ExerciseMedia>;
+
+  updateExternalVideoUrl(
+    userId: UUID,
+    mediaId: UUID,
+    externalUrl: string,
+  ): Promise<ExerciseMedia>;
+
   updateCaption(
     userId: UUID,
     mediaId: UUID,
@@ -52,6 +75,12 @@ export interface ExerciseMediaRepository {
   ): Promise<void>;
 
   reorder(
+    userId: UUID,
+    exerciseId: UUID,
+    orderedMediaIds: UUID[],
+  ): Promise<void>;
+
+  reorderVideos(
     userId: UUID,
     exerciseId: UUID,
     orderedMediaIds: UUID[],
@@ -131,13 +160,7 @@ class LocalExerciseMediaRepository
           input.isCover === true;
 
         const sortOrder =
-          existingItems.length === 0
-            ? 0
-            : Math.max(
-                ...existingItems.map(
-                  (item) => item.sortOrder,
-                ),
-              ) + 1;
+          this.getNextSortOrder(existingItems);
 
         const imageFile =
           await mediaFileRepository.create(
@@ -190,6 +213,203 @@ class LocalExerciseMediaRepository
         await db.exerciseMedia.add(media);
 
         return media;
+      },
+    );
+  }
+
+  async addLocalVideo(
+    userId: UUID,
+    input: AddExerciseLocalVideoInput,
+  ): Promise<ExerciseMedia> {
+    const video = input.processedVideo;
+
+    if (
+      !video.blob ||
+      video.blob.size === 0
+    ) {
+      throw new Error(
+        'Видео не содержит данных',
+      );
+    }
+
+    if (
+      video.blob.size >
+      MAX_VIDEO_SIZE_BYTES
+    ) {
+      throw new Error(
+        'Размер видео превышает 100 МБ',
+      );
+    }
+
+    const isSupportedMime =
+      SUPPORTED_VIDEO_MIME_TYPES.some(
+        (item) => item === video.blob.type,
+      );
+
+    if (!isSupportedMime) {
+      throw new Error(
+        'Неподдерживаемый формат видео',
+      );
+    }
+
+    const duration =
+      video.metadata.durationSec;
+
+    const durationSec =
+      duration !== null &&
+      Number.isFinite(duration) &&
+      duration > 0
+        ? duration
+        : null;
+
+    return db.transaction(
+      'rw',
+      [
+        db.exercises,
+        db.exerciseMedia,
+        db.mediaFiles,
+      ],
+      async () => {
+        await this.validateExercise(
+          userId,
+          input.exerciseId,
+        );
+
+        const existingItems =
+          await this.getAll(
+            userId,
+            input.exerciseId,
+          );
+
+        const videoFile =
+          await mediaFileRepository.create(
+            userId,
+            {
+              fileName: video.fileName,
+              blob: video.blob,
+            },
+          );
+
+        const media: ExerciseMedia = {
+          ...createOwnedEntity(userId),
+
+          exerciseId: input.exerciseId,
+
+          mediaType: MediaType.VIDEO,
+          sourceType: MediaSourceType.LOCAL,
+
+          fileId: videoFile.id,
+          thumbnailId: null,
+          externalUrl: null,
+
+          caption: input.caption?.trim() ?? '',
+
+          sortOrder:
+            this.getNextSortOrder(existingItems),
+
+          isCover: false,
+          durationSec,
+        };
+
+        await db.exerciseMedia.add(media);
+
+        return media;
+      },
+    );
+  }
+
+  async addExternalVideo(
+    userId: UUID,
+    input: AddExerciseExternalVideoInput,
+  ): Promise<ExerciseMedia> {
+    const externalUrl =
+      this.validateExternalUrl(
+        input.externalUrl,
+      );
+
+    return db.transaction(
+      'rw',
+      [
+        db.exercises,
+        db.exerciseMedia,
+      ],
+      async () => {
+        await this.validateExercise(
+          userId,
+          input.exerciseId,
+        );
+
+        const existingItems =
+          await this.getAll(
+            userId,
+            input.exerciseId,
+          );
+
+        const media: ExerciseMedia = {
+          ...createOwnedEntity(userId),
+
+          exerciseId: input.exerciseId,
+
+          mediaType: MediaType.VIDEO,
+          sourceType: MediaSourceType.EXTERNAL,
+
+          fileId: null,
+          thumbnailId: null,
+          externalUrl,
+
+          caption: input.caption?.trim() ?? '',
+
+          sortOrder:
+            this.getNextSortOrder(existingItems),
+
+          isCover: false,
+          durationSec: null,
+        };
+
+        await db.exerciseMedia.add(media);
+
+        return media;
+      },
+    );
+  }
+
+  async updateExternalVideoUrl(
+    userId: UUID,
+    mediaId: UUID,
+    externalUrl: string,
+  ): Promise<ExerciseMedia> {
+    const validatedUrl =
+      this.validateExternalUrl(externalUrl);
+
+    return db.transaction(
+      'rw',
+      db.exerciseMedia,
+      async () => {
+        const media =
+          await this.requireMedia(
+            userId,
+            mediaId,
+          );
+
+        if (
+          media.mediaType !== MediaType.VIDEO ||
+          media.sourceType !== MediaSourceType.EXTERNAL
+        ) {
+          throw new Error(
+            'Изменить ссылку можно только у внешнего видео',
+          );
+        }
+
+        const updated: ExerciseMedia = {
+          ...media,
+          externalUrl: validatedUrl,
+          updatedAt: now(),
+          updatedBy: userId,
+        };
+
+        await db.exerciseMedia.put(updated);
+
+        return updated;
       },
     );
   }
@@ -267,80 +487,24 @@ class LocalExerciseMediaRepository
     exerciseId: UUID,
     orderedMediaIds: UUID[],
   ): Promise<void> {
-    await db.transaction(
-      'rw',
-      [
-        db.exercises,
-        db.exerciseMedia,
-      ],
-      async () => {
-        await this.validateExercise(
-          userId,
-          exerciseId,
-        );
+    await this.reorderByType(
+      userId,
+      exerciseId,
+      orderedMediaIds,
+      MediaType.IMAGE,
+    );
+  }
 
-        const items = await this.getAll(
-          userId,
-          exerciseId,
-        );
-
-        const images = items.filter(
-          (item) =>
-            item.mediaType === MediaType.IMAGE,
-        );
-
-        const imageMap = new Map(
-          images.map(
-            (item) => [item.id, item],
-          ),
-        );
-
-        const uniqueIds = new Set(
-          orderedMediaIds,
-        );
-
-        if (
-          orderedMediaIds.length !==
-            images.length ||
-          uniqueIds.size !== images.length ||
-          orderedMediaIds.some(
-            (id) => !imageMap.has(id),
-          )
-        ) {
-          throw new Error(
-            'Некорректный список фотографий',
-          );
-        }
-
-        const orderedImages =
-          orderedMediaIds.map(
-            (id) => imageMap.get(id)!,
-          );
-
-        let imageIndex = 0;
-
-        const timestamp = now();
-
-        const updatedItems = items.map(
-          (item, index) => {
-            const orderedItem =
-              item.mediaType === MediaType.IMAGE
-                ? orderedImages[imageIndex++]
-                : item;
-
-            return {
-              ...orderedItem,
-              sortOrder: index,
-              updatedAt: timestamp,
-              updatedBy: userId,
-            };
-          },
-        );
-
-        await db.exerciseMedia.bulkPut(
-          updatedItems,
-        );
-      },
+  async reorderVideos(
+    userId: UUID,
+    exerciseId: UUID,
+    orderedMediaIds: UUID[],
+  ): Promise<void> {
+    await this.reorderByType(
+      userId,
+      exerciseId,
+      orderedMediaIds,
+      MediaType.VIDEO,
     );
   }
 
@@ -435,14 +599,153 @@ class LocalExerciseMediaRepository
     );
   }
 
+  private async reorderByType(
+    userId: UUID,
+    exerciseId: UUID,
+    orderedMediaIds: UUID[],
+    mediaType: MediaType,
+  ): Promise<void> {
+    await db.transaction(
+      'rw',
+      [
+        db.exercises,
+        db.exerciseMedia,
+      ],
+      async () => {
+        await this.validateExercise(
+          userId,
+          exerciseId,
+        );
+
+        const items =
+          await this.getAll(
+            userId,
+            exerciseId,
+          );
+
+        const targetItems =
+          items.filter(
+            (item) =>
+              item.mediaType === mediaType,
+          );
+
+        const itemMap = new Map(
+          targetItems.map(
+            (item) => [item.id, item],
+          ),
+        );
+
+        const uniqueIds =
+          new Set(orderedMediaIds);
+
+        if (
+          orderedMediaIds.length !==
+            targetItems.length ||
+          uniqueIds.size !==
+            targetItems.length ||
+          orderedMediaIds.some(
+            (id) => !itemMap.has(id),
+          )
+        ) {
+          throw new Error(
+            mediaType === MediaType.IMAGE
+              ? 'Некорректный список фотографий'
+              : 'Некорректный список видео',
+          );
+        }
+
+        const orderedItems =
+          orderedMediaIds.map(
+            (id) => itemMap.get(id)!,
+          );
+
+        let targetIndex = 0;
+
+        const timestamp = now();
+
+        const updatedItems =
+          items.map(
+            (item, index) => {
+              const orderedItem =
+                item.mediaType === mediaType
+                  ? orderedItems[targetIndex++]
+                  : item;
+
+              return {
+                ...orderedItem,
+                sortOrder: index,
+                updatedAt: timestamp,
+                updatedBy: userId,
+              };
+            },
+          );
+
+        if (updatedItems.length > 0) {
+          await db.exerciseMedia.bulkPut(
+            updatedItems,
+          );
+        }
+      },
+    );
+  }
+
+  private getNextSortOrder(
+    items: ExerciseMedia[],
+  ): number {
+    return items.length === 0
+      ? 0
+      : Math.max(
+          ...items.map(
+            (item) => item.sortOrder,
+          ),
+        ) + 1;
+  }
+
+  private validateExternalUrl(
+    value: string,
+  ): string {
+    const trimmedValue = value.trim();
+
+    if (!trimmedValue) {
+      throw new Error(
+        'Введите ссылку на видео',
+      );
+    }
+
+    let url: URL;
+
+    try {
+      url = new URL(trimmedValue);
+    } catch {
+      throw new Error(
+        'Введите корректную ссылку на видео',
+      );
+    }
+
+    if (url.protocol !== 'https:') {
+      throw new Error(
+        'Допускаются только HTTPS-ссылки',
+      );
+    }
+
+    if (url.username || url.password) {
+      throw new Error(
+        'Ссылка не должна содержать логин или пароль',
+      );
+    }
+
+    return url.href;
+  }
+
   private async requireMedia(
     userId: UUID,
     mediaId: UUID,
   ): Promise<ExerciseMedia> {
-    const media = await this.getById(
-      userId,
-      mediaId,
-    );
+    const media =
+      await this.getById(
+        userId,
+        mediaId,
+      );
 
     if (!media) {
       throw new Error(
