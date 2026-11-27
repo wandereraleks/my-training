@@ -4,6 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import {
   useNavigate,
   useParams,
+  useLocation,
 } from 'react-router-dom';
 
 import { ArrowLeft } from 'lucide-react';
@@ -14,6 +15,7 @@ import {
 
 import {
   ROUTES,
+  getExerciseDetailsRoute,
 } from '../../shared/config/routes';
 
 import {
@@ -39,11 +41,14 @@ import './exercises.css';
 
 export default function ExerciseEditorPage() {
   const navigate = useNavigate();
+  const location = useLocation();
 
   const { exerciseId } = useParams<{
     exerciseId: string;
   }>();
-
+  const returnToDetails =
+  location.state?.returnToDetails === true &&
+  Boolean(exerciseId);
   const { currentUser } = useUser();
   const userId = currentUser.id;
 
@@ -98,14 +103,25 @@ export default function ExerciseEditorPage() {
       replace: true,
     });
   }
+function goBack() {
+  if (returnToDetails && exerciseId) {
+    navigate(
+      getExerciseDetailsRoute(exerciseId),
+      { replace: true },
+    );
 
+    return;
+  }
+
+  goToLibrary();
+}
   function handleCancel() {
     if (
       window.confirm(
         'Выйти из редактора? Несохранённые изменения будут потеряны.',
       )
     ) {
-      goToLibrary();
+      goBack();
     }
   }
 
@@ -125,7 +141,7 @@ export default function ExerciseEditorPage() {
       );
     }
 
-    goToLibrary();
+    goBack();
   }
 
   async function handleArchive(): Promise<void> {
@@ -188,7 +204,9 @@ export default function ExerciseEditorPage() {
         onClick={handleCancel}
       >
         <ArrowLeft size={20} />
-        К библиотеке
+        {returnToDetails
+          ? 'К упражнению'
+          : 'К библиотеке'}
       </button>
 
       <ExerciseForm

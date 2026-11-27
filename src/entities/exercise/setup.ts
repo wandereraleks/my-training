@@ -1,5 +1,8 @@
 
-import type { OwnedEntity, UUID } from '../base';
+import type {
+  OwnedEntity,
+  UUID,
+} from '../base';
 
 export interface SetupParameter {
   id: UUID;
@@ -14,6 +17,10 @@ export interface ExerciseSetup extends OwnedEntity {
   equipmentId: UUID | null;
 
   name: string;
+
+  manufacturer?: string;
+  model?: string;
+
   parameters: SetupParameter[];
 
   instructions: string;
@@ -26,3 +33,30 @@ export interface ExerciseSetup extends OwnedEntity {
   isDefault: boolean;
   isArchived: boolean;
 }
+
+export interface CreateExerciseSetupInput {
+  exerciseId: UUID;
+  equipmentId?: UUID | null;
+
+  name: string;
+
+  manufacturer?: string;
+  model?: string;
+
+  parameters?: SetupParameter[];
+
+  instructions?: string;
+  notes?: string;
+
+  barWeightKg?: number | null;
+
+  isDefault?: boolean;
+}
+
+export type UpdateExerciseSetupInput =
+  Partial<
+    Omit<
+      CreateExerciseSetupInput,
+      'exerciseId'
+    >
+  >;

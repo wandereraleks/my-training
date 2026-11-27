@@ -34,7 +34,7 @@ import { useNavigate } from 'react-router-dom';
 
 import {
   ROUTES,
-  getExerciseEditRoute,
+  getExerciseDetailsRoute,
 } from '../../shared/config/routes';
 
 import './exercises.css';
@@ -202,7 +202,9 @@ export default function ExercisesPage() {
                   item={item}
                   onClick={() =>
                     navigate(
-                      getExerciseEditRoute(item.exercise.id),
+                      getExerciseDetailsRoute(
+                        item.exercise.id,
+                      ),
                     )
                   }
                 />
