@@ -55,3 +55,24 @@ export interface ExerciseAlternative extends OwnedEntity {
   priority: number;
   comment: string;
 }
+export type CreateExerciseInput = Pick<
+  Exercise,
+  'name' | 'activityType' | 'loadType'
+> &
+  Partial<
+    Pick<
+      Exercise,
+      | 'weightMode'
+      | 'description'
+      | 'technique'
+      | 'commonMistakes'
+      | 'personalNotes'
+      | 'isUnilateral'
+      | 'defaultRestSec'
+      | 'weightIncrementKg'
+      | 'progressionEnabled'
+    >
+  >;
+
+export type UpdateExerciseInput =
+  Partial<CreateExerciseInput>;
