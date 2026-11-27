@@ -3,12 +3,11 @@ import {
   useState,
 } from 'react';
 
-import {
-  Repeat2,
-} from 'lucide-react';
-
 import ExerciseSetupSection from
   '../../exercise-setup/components/ExerciseSetupSection';
+
+import ExerciseAlternativeSection from
+  '../../exercise-alternatives/components/ExerciseAlternativeSection';
 
 import type {
   ExerciseDetailsData,
@@ -132,16 +131,10 @@ export default function ExerciseDetails({
       )}
 
       {activeTab === 'ALTERNATIVES' && (
-        <div className="details-empty-state">
-          <Repeat2 size={36} />
-
-          <h2>Альтернативные упражнения</h2>
-
-          <p>
-            Этот раздел пока находится
-            в разработке.
-          </p>
-        </div>
+        <ExerciseAlternativeSection
+          key={data.exercise.id}
+          exerciseId={data.exercise.id}
+        />
       )}
     </div>
   );

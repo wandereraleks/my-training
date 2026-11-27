@@ -1,5 +1,8 @@
 
-import type { OwnedEntity, UUID } from '../base';
+import type {
+  OwnedEntity,
+  UUID,
+} from '../base';
 
 import type {
   ActivityType,
@@ -55,6 +58,7 @@ export interface ExerciseAlternative extends OwnedEntity {
   priority: number;
   comment: string;
 }
+
 export type CreateExerciseInput = Pick<
   Exercise,
   'name' | 'activityType' | 'loadType'
@@ -76,3 +80,10 @@ export type CreateExerciseInput = Pick<
 
 export type UpdateExerciseInput =
   Partial<CreateExerciseInput>;
+
+export interface CreateExerciseAlternativeInput {
+  exerciseId: UUID;
+  alternativeId: UUID;
+  comment?: string;
+  createReverse?: boolean;
+}
