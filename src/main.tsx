@@ -6,6 +6,7 @@ import './index.css';
 import App from './App.tsx';
 
 import { initializeApp } from './app/initialize';
+import UserProvider from './app/providers/UserProvider';
 
 const rootElement = document.getElementById('root');
 
@@ -18,15 +19,20 @@ const root = createRoot(rootElement);
 root.render(<p>Загрузка My Training...</p>);
 
 initializeApp()
-  .then(() => {
+  .then(({ currentUser }) => {
     root.render(
       <StrictMode>
-        <App />
+        <UserProvider currentUser={currentUser}>
+          <App />
+        </UserProvider>
       </StrictMode>,
     );
   })
   .catch((error: unknown) => {
-    console.error('Application initialization failed', error);
+    console.error(
+      'Application initialization failed',
+      error,
+    );
 
     root.render(
       <div role="alert">

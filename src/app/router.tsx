@@ -1,0 +1,56 @@
+
+import {
+  HashRouter,
+  Routes,
+  Route,
+  Navigate,
+} from 'react-router-dom';
+
+import AppLayout from './layout/AppLayout';
+import { ROUTES } from '../shared/config/routes';
+
+import CalendarPage from '../pages/calendar/CalendarPage';
+import WorkoutPage from '../pages/workout/WorkoutPage';
+import ExercisesPage from '../pages/exercises/ExercisesPage';
+import TemplatesPage from '../pages/templates/TemplatesPage';
+import ProgressPage from '../pages/progress/ProgressPage';
+import SettingsPage from '../pages/settings/SettingsPage';
+
+export default function AppRouter() {
+  return (
+    <HashRouter>
+      <Routes>
+        <Route element={<AppLayout />}>
+          <Route
+            path={ROUTES.CALENDAR}
+            element={<CalendarPage />}
+          />
+          <Route
+            path={ROUTES.WORKOUT}
+            element={<WorkoutPage />}
+          />
+          <Route
+            path={ROUTES.EXERCISES}
+            element={<ExercisesPage />}
+          />
+          <Route
+            path={ROUTES.TEMPLATES}
+            element={<TemplatesPage />}
+          />
+          <Route
+            path={ROUTES.PROGRESS}
+            element={<ProgressPage />}
+          />
+          <Route
+            path={ROUTES.SETTINGS}
+            element={<SettingsPage />}
+          />
+          <Route
+            path="*"
+            element={<Navigate to={ROUTES.CALENDAR} replace />}
+          />
+        </Route>
+      </Routes>
+    </HashRouter>
+  );
+}
