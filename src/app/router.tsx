@@ -15,6 +15,7 @@ import ExercisesPage from '../pages/exercises/ExercisesPage';
 import TemplatesPage from '../pages/templates/TemplatesPage';
 import ProgressPage from '../pages/progress/ProgressPage';
 import SettingsPage from '../pages/settings/SettingsPage';
+import ExerciseEditorPage from '../pages/exercises/ExerciseEditorPage';
 
 export default function AppRouter() {
   return (
@@ -32,6 +33,14 @@ export default function AppRouter() {
           <Route
             path={ROUTES.EXERCISES}
             element={<ExercisesPage />}
+          />
+          <Route
+            path={ROUTES.EXERCISE_CREATE}
+            element={<ExerciseEditorPage />}
+          />
+          <Route
+            path={ROUTES.EXERCISE_EDIT}
+            element={<ExerciseEditorPage />}
           />
           <Route
             path={ROUTES.TEMPLATES}
