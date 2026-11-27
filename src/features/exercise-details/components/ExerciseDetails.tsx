@@ -13,6 +13,9 @@ import ExerciseSummary from './ExerciseSummary';
 import ExerciseTechnique from './ExerciseTechnique';
 import ExerciseMuscles from './ExerciseMuscles';
 
+import ExercisePhotoSection from
+  '../../exercise-photos/ExercisePhotoSection';
+
 import '../exercise-details.css';
 
 interface ExerciseDetailsProps {
@@ -54,6 +57,12 @@ export default function ExerciseDetails({
   return (
     <div className="exercise-details">
       <ExerciseSummary data={data} />
+
+<ExercisePhotoSection
+  key={data.exercise.id}
+  exerciseId={data.exercise.id}
+  exerciseName={data.exercise.name}
+/>
 
       <div
         className="exercise-details-tabs"

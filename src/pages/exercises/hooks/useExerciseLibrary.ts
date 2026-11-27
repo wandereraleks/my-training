@@ -21,6 +21,10 @@ import type {
   ExerciseLibraryFilters,
 } from '../types';
 
+import {
+  MediaType,
+} from '../../../entities/exercise/types';
+
 function normalizeSearch(value: string): string {
   return value
     .trim()
@@ -69,6 +73,7 @@ export function useExerciseLibrary(
             db.equipment,
             db.exerciseMuscles,
             db.exerciseEquipment,
+            db.exerciseMedia,
           ],
           async () => {
             const [
@@ -77,6 +82,7 @@ export function useExerciseLibrary(
               equipment,
               exerciseMuscles,
               exerciseEquipment,
+              coverMedia,
             ] = await Promise.all([
               db.exercises
                 .where('ownerId')
@@ -102,6 +108,17 @@ export function useExerciseLibrary(
                 .where('ownerId')
                 .equals(userId)
                 .toArray(),
+
+              db.exerciseMedia
+                .where('ownerId')
+                .equals(userId)
+                .filter(
+                  (item) =>
+                    item.mediaType === MediaType.IMAGE &&
+                    item.isCover &&
+                    item.fileId !== null,
+                )
+                .toArray(),
             ]);
 
             return {
@@ -110,6 +127,7 @@ export function useExerciseLibrary(
               equipment,
               exerciseMuscles,
               exerciseEquipment,
+              coverMedia,
               error: null,
             };
           },
@@ -126,6 +144,7 @@ export function useExerciseLibrary(
           equipment: [],
           exerciseMuscles: [],
           exerciseEquipment: [],
+          coverMedia: [],
           error: 'Не удалось загрузить упражнения',
         };
       }
@@ -148,6 +167,13 @@ export function useExerciseLibrary(
       data.equipment.map(
         (item) => [item.id, item],
       ),
+    );
+
+    const coverMap = new Map(
+      data.coverMedia.map((item) => [
+        item.exerciseId,
+        item.thumbnailId ?? item.fileId,
+      ]),
     );
 
     return data.exercises.map((exercise) => {
@@ -183,6 +209,8 @@ export function useExerciseLibrary(
         exercise,
         muscles,
         equipment,
+        coverFileId:
+          coverMap.get(exercise.id) ?? null,
       };
     });
   }, [data]);

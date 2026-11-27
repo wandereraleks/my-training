@@ -21,6 +21,7 @@ export interface ExerciseLibraryItem {
   exercise: Exercise;
   muscles: LibraryMuscle[];
   equipment: Equipment[];
+  coverFileId: UUID | null;
 }
 
 export type ExerciseSortOrder =

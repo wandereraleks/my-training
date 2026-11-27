@@ -15,6 +15,7 @@ import type {
   ExerciseLibraryItem,
 } from '../types';
 
+import ExerciseThumbnail from './ExerciseThumbnail';
 interface ExerciseListItemProps {
   item: ExerciseLibraryItem;
   onClick: () => void;
@@ -50,9 +51,13 @@ export default function ExerciseListItem({
       className="exercise-list-item"
       onClick={onClick}
     >
-      <div className="exercise-thumbnail">
-        <Icon size={26} />
-      </div>
+      
+<ExerciseThumbnail
+  fileId={item.coverFileId}
+  exerciseName={item.exercise.name}
+  fallback={<Icon size={24} />}
+/>
+
 
       <div className="exercise-list-item-content">
         <div className="exercise-name">

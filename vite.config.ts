@@ -50,12 +50,18 @@ export default defineConfig({
         ],
       },
 
-      workbox: {
-        globPatterns: [
-          '**/*.{js,css,html,ico,png,svg,woff2}',
-        ],
-        cleanupOutdatedCaches: true,
-      },
+     
+workbox: {
+  globPatterns: [
+    '**/*.{js,css,html,ico,png,svg,woff2,wasm}',
+  ],
+
+  cleanupOutdatedCaches: true,
+
+  maximumFileSizeToCacheInBytes:
+    10 * 1024 * 1024,
+},
+
 
       devOptions: {
         enabled: false,
