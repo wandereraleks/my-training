@@ -10,6 +10,7 @@ import type {
 
 import type {
   CreateWorkoutTemplateInput,
+  UpdateWorkoutTemplateInput,
 } from '../../entities/workout-template/inputs';
 
 import type {
@@ -22,6 +23,10 @@ import type {
 import {
   createWorkoutTemplate,
 } from './workout-template-create';
+
+import {
+  updateWorkoutTemplate,
+} from './workout-template-update';
 
 import {
   setWorkoutTemplateArchived,
@@ -52,7 +57,7 @@ export class WorkoutTemplateRepository {
           .toArray();
 
         const visibleTemplates = templates.filter(
-          (template) =>
+          template =>
             options.includeArchived || !template.isArchived,
         );
 
@@ -208,7 +213,7 @@ export class WorkoutTemplateRepository {
 
         if (
           !versions.some(
-            (version) =>
+            version =>
               version.id === template.currentVersionId,
           )
         ) {
@@ -229,6 +234,19 @@ export class WorkoutTemplateRepository {
     input: CreateWorkoutTemplateInput,
   ): Promise<WorkoutTemplateDetails> {
     return createWorkoutTemplate(userId, input);
+  }
+
+  async update(
+    userId: UUID,
+    templateId: UUID,
+    input: UpdateWorkoutTemplateInput,
+  ): Promise<WorkoutTemplateDetails> {
+    return updateWorkoutTemplate(
+      userId,
+      templateId,
+      input,
+      (ownerId, id) => this.getById(ownerId, id),
+    );
   }
 
   async archive(

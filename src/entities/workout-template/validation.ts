@@ -9,7 +9,9 @@ import {
 } from './types';
 
 import type {
+  WorkoutTemplateInput,
   CreateWorkoutTemplateInput,
+  UpdateWorkoutTemplateInput,
   TemplateSetInput,
 } from './inputs';
 
@@ -51,9 +53,7 @@ function validateSet(set: TemplateSetInput): void {
 
   assert(
     set.intervalPhase === null ||
-      Object.values(IntervalPhase).includes(
-        set.intervalPhase,
-      ),
+      Object.values(IntervalPhase).includes(set.intervalPhase),
     'Некорректная фаза интервала',
   );
 
@@ -82,8 +82,9 @@ function validateSet(set: TemplateSetInput): void {
   }
 }
 
-export function validateCreateTemplate(
-  input: CreateWorkoutTemplateInput,
+export function validateTemplate(
+  input: WorkoutTemplateInput,
+  isUpdate = false,
 ): void {
   assert(
     input.name.trim().length > 0,
@@ -94,6 +95,8 @@ export function validateCreateTemplate(
     Object.values(WorkoutType).includes(input.workoutType),
     'Некорректный тип тренировки',
   );
+
+  const sourceIds = new Set<string>();
 
   for (const block of input.blocks) {
     assert(
@@ -108,23 +111,17 @@ export function validateCreateTemplate(
 
     validateNumber(
       block.restBetweenExercisesSec,
-      'Отдых между упражнениями',
-      0,
-      true,
+      'Отдых между упражнениями', 0, true,
     );
 
     validateNumber(
       block.restBetweenRoundsSec,
-      'Отдых между раундами',
-      0,
-      true,
+      'Отдых между раундами', 0, true,
     );
 
     validateNumber(
       block.restAfterBlockSec,
-      'Отдых после блока',
-      0,
-      true,
+      'Отдых после блока', 0, true,
     );
 
     const isRoundBlock =
@@ -149,16 +146,25 @@ export function validateCreateTemplate(
         'Не выбрано упражнение',
       );
 
-      assert(
-        !exercise.sourceTemplateExerciseId,
-        'Новый шаблон не может ссылаться на упражнение предыдущей версии',
-      );
+      const sourceId = exercise.sourceTemplateExerciseId;
+
+      if (sourceId !== undefined) {
+        assert(
+          isUpdate,
+          'Новый шаблон не может ссылаться на предыдущую версию',
+        );
+
+        assert(
+          !sourceIds.has(sourceId),
+          'Упражнение предыдущей версии использовано повторно',
+        );
+
+        sourceIds.add(sourceId);
+      }
 
       validateNumber(
         exercise.restOverrideSec,
-        'Отдых после подхода',
-        0,
-        true,
+        'Отдых после подхода', 0, true,
       );
 
       for (const set of exercise.sets) {
@@ -183,4 +189,21 @@ export function validateCreateTemplate(
       }
     }
   }
+}
+
+export function validateCreateTemplate(
+  input: CreateWorkoutTemplateInput,
+): void {
+  validateTemplate(input);
+}
+
+export function validateUpdateTemplate(
+  input: UpdateWorkoutTemplateInput,
+): void {
+  assert(
+    Boolean(input.expectedVersionId),
+    'Не указана исходная версия шаблона',
+  );
+
+  validateTemplate(input, true);
 }

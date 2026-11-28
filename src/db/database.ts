@@ -30,18 +30,14 @@ import type {
   TemplateSet,
 } from '../entities/workout-template/model';
 
-
 export class MyTrainingDatabase extends Dexie {
   userProfiles!: Table<UserProfile, UUID>;
-
   exercises!: Table<Exercise, UUID>;
   muscleGroups!: Table<MuscleGroup, UUID>;
   equipment!: Table<Equipment, UUID>;
-
   exerciseMuscles!: Table<ExerciseMuscle, UUID>;
   exerciseEquipment!: Table<ExerciseEquipment, UUID>;
   exerciseAlternatives!: Table<ExerciseAlternative, UUID>;
-
   exerciseMedia!: Table<ExerciseMedia, UUID>;
   mediaFiles!: Table<MediaFile, UUID>;
   exerciseSetups!: Table<ExerciseSetup, UUID>;
@@ -57,31 +53,18 @@ export class MyTrainingDatabase extends Dexie {
 
     this.version(1).stores({
       userProfiles: 'id',
-
-      exercises:
-        'id, ownerId, name, activityType, updatedAt',
-
-      muscleGroups:
-        'id, ownerId, name, parentId',
-
-      equipment:
-        'id, ownerId, name',
-
+      exercises: 'id, ownerId, name, activityType, updatedAt',
+      muscleGroups: 'id, ownerId, name, parentId',
+      equipment: 'id, ownerId, name',
       exerciseMuscles:
         'id, ownerId, exerciseId, muscleGroupId, &[exerciseId+muscleGroupId]',
-
       exerciseEquipment:
         'id, ownerId, exerciseId, equipmentId, &[exerciseId+equipmentId]',
-
       exerciseAlternatives:
         'id, ownerId, exerciseId, alternativeId, &[exerciseId+alternativeId]',
-
       exerciseMedia:
         'id, ownerId, exerciseId, fileId, thumbnailId, [exerciseId+sortOrder]',
-
-      mediaFiles:
-        'id, ownerId',
-
+      mediaFiles: 'id, ownerId',
       exerciseSetups:
         'id, ownerId, exerciseId, equipmentId',
     });
@@ -89,19 +72,31 @@ export class MyTrainingDatabase extends Dexie {
     this.version(2).stores({
       workoutTemplates:
         'id, ownerId, currentVersionId, updatedAt',
-
       templateVersions:
         'id, ownerId, templateId, workoutType, &[templateId+versionNumber]',
-
       templateBlocks:
         'id, ownerId, templateVersionId, &[templateVersionId+sortOrder]',
-
       templateExercises:
         'id, ownerId, blockId, exerciseId, setupId, &[blockId+sortOrder]',
-
       templateSets:
         'id, ownerId, templateExerciseId, &[templateExerciseId+setNumber]',
     });
+
+    this.version(3)
+      .stores({
+        templateExercises:
+          'id, ownerId, blockId, exerciseId, setupId, logicalId, &[blockId+sortOrder]',
+      })
+      .upgrade(async (transaction) => {
+        await transaction
+          .table('templateExercises')
+          .toCollection()
+          .modify((exercise: TemplateExercise) => {
+            if (!exercise.logicalId) {
+              exercise.logicalId = exercise.id;
+            }
+          });
+      });
   }
 }
 
