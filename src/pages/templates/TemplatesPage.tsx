@@ -2,16 +2,18 @@
 import { useState } from 'react';
 
 import {
+  useNavigate,
+  useSearchParams,
+} from 'react-router-dom';
+
+import {
   Plus,
   Search,
   SlidersHorizontal,
   ClipboardList,
   AlertCircle,
   LoaderCircle,
-  ArrowLeft,
 } from 'lucide-react';
-
-import type { UUID } from '../../entities/base';
 
 import {
   DEFAULT_TEMPLATE_FILTERS,
@@ -27,15 +29,58 @@ import TemplateFilters from './components/TemplateFilters';
 import './templates.css';
 
 export default function TemplatesPage() {
-  const [filters, setFilters] =
-    useState<TemplateLibraryFilters>({
-      ...DEFAULT_TEMPLATE_FILTERS,
-    });
+  const navigate = useNavigate();
+
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [showFilters, setShowFilters] = useState(false);
 
-  const [selectedTemplate, setSelectedTemplate] =
-    useState<UUID | 'NEW' | null>(null);
+  const requestedType = searchParams.get('type');
+
+  const workoutType =
+    TEMPLATE_TYPE_OPTIONS.find(
+      option => option.value === requestedType,
+    )?.value ?? 'ALL';
+
+  const filters: TemplateLibraryFilters = {
+    search: searchParams.get('q') ?? '',
+    workoutType,
+    includeArchived: searchParams.get('archived') === '1',
+    sortOrder:
+      searchParams.get('sort') === 'NAME_DESC'
+        ? 'NAME_DESC'
+        : 'NAME_ASC',
+  };
+
+  function setFilters(next: TemplateLibraryFilters) {
+    const params = new URLSearchParams();
+
+    if (next.search) {
+      params.set('q', next.search);
+    }
+
+    if (next.workoutType !== 'ALL') {
+      params.set('type', next.workoutType);
+    }
+
+    if (next.includeArchived) {
+      params.set('archived', '1');
+    }
+
+    if (next.sortOrder !== 'NAME_ASC') {
+      params.set('sort', next.sortOrder);
+    }
+
+    setSearchParams(params, { replace: true });
+  }
+
+  function openTemplate(path: string) {
+    const query = searchParams.toString();
+
+    navigate(
+      query ? `${path}?${query}` : path,
+    );
+  }
 
   const {
     items,
@@ -52,40 +97,6 @@ export default function TemplatesPage() {
     filters.includeArchived ||
     filters.sortOrder !== 'NAME_ASC';
 
-  if (selectedTemplate !== null) {
-    const selected = items.find(
-      item => item.template.id === selectedTemplate,
-    );
-
-    return (
-      <div className="templates-page">
-        <button
-          type="button"
-          className="template-secondary-button"
-          onClick={() => setSelectedTemplate(null)}
-        >
-          <ArrowLeft size={18} />
-          К шаблонам
-        </button>
-
-        <h1>
-          {selectedTemplate === 'NEW'
-            ? 'Новый шаблон'
-            : selected?.currentVersion.name ?? 'Шаблон'}
-        </h1>
-
-        <div className="template-empty-state">
-          <ClipboardList size={36} />
-
-          <p>
-            Создание и редактирование шаблонов
-            появятся на следующем этапе.
-          </p>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="templates-page">
       <div className="templates-heading">
@@ -94,7 +105,7 @@ export default function TemplatesPage() {
         <button
           type="button"
           className="template-primary-button"
-          onClick={() => setSelectedTemplate('NEW')}
+          onClick={() => openTemplate('/templates/new')}
         >
           <Plus size={20} />
           Создать
@@ -111,10 +122,10 @@ export default function TemplatesPage() {
             placeholder="Поиск шаблонов"
             value={filters.search}
             onChange={event =>
-              setFilters(previous => ({
-                ...previous,
+              setFilters({
+                ...filters,
                 search: event.target.value,
-              }))
+              })
             }
           />
         </div>
@@ -148,10 +159,10 @@ export default function TemplatesPage() {
               }`
             }
             onClick={() =>
-              setFilters(previous => ({
-                ...previous,
+              setFilters({
+                ...filters,
                 workoutType: option.value,
-              }))
+              })
             }
           >
             {option.label}
@@ -193,7 +204,9 @@ export default function TemplatesPage() {
                   key={item.template.id}
                   item={item}
                   onClick={() =>
-                    setSelectedTemplate(item.template.id)
+                    openTemplate(
+                      `/templates/${encodeURIComponent(item.template.id)}`,
+                    )
                   }
                 />
               ))}
@@ -203,17 +216,15 @@ export default function TemplatesPage() {
               {totalCount === 0 ? (
                 <>
                   <ClipboardList size={40} />
-
                   <strong>Пока нет шаблонов</strong>
-
-                  <p>
-                    Создай первый шаблон тренировки.
-                  </p>
+                  <p>Создай первый шаблон тренировки.</p>
 
                   <button
                     type="button"
                     className="template-primary-button"
-                    onClick={() => setSelectedTemplate('NEW')}
+                    onClick={() =>
+                      openTemplate('/templates/new')
+                    }
                   >
                     <Plus size={20} />
                     Создать шаблон
@@ -222,9 +233,7 @@ export default function TemplatesPage() {
               ) : (
                 <>
                   <Search size={36} />
-
                   <strong>Шаблоны не найдены</strong>
-
                   <p>Попробуй изменить параметры поиска.</p>
 
                   <button

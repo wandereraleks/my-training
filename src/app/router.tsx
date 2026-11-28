@@ -12,7 +12,7 @@ import { ROUTES } from '../shared/config/routes';
 import CalendarPage from '../pages/calendar/CalendarPage';
 import WorkoutPage from '../pages/workout/WorkoutPage';
 import ExercisesPage from '../pages/exercises/ExercisesPage';
-import TemplatesPage from '../pages/templates/TemplatesPage';
+import TemplatesRouter from '../pages/templates/TemplatesRouter';
 import ProgressPage from '../pages/progress/ProgressPage';
 import SettingsPage from '../pages/settings/SettingsPage';
 import ExerciseEditorPage from '../pages/exercises/ExerciseEditorPage';
@@ -48,8 +48,8 @@ export default function AppRouter() {
             element={<ExerciseDetailsPage />}
           />
           <Route
-            path={ROUTES.TEMPLATES}
-            element={<TemplatesPage />}
+            path={`${ROUTES.TEMPLATES}/*`}
+            element={<TemplatesRouter />}
           />
           <Route
             path={ROUTES.PROGRESS}
