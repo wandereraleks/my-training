@@ -32,6 +32,10 @@ export default function AppRouter() {
             element={<WorkoutPage />}
           />
           <Route
+            path={`${ROUTES.WORKOUT}/:workoutId`}
+            element={<WorkoutPage />}
+          />
+          <Route
             path={ROUTES.EXERCISES}
             element={<ExercisesPage />}
           />

@@ -1,3 +1,4 @@
+import { startWorkout } from './workout-start';
 import { db } from '../database';
 
 import type { UUID } from '../../entities/base';
@@ -41,6 +42,14 @@ export interface WorkoutListOptions {
 }
 
 export class WorkoutRepository {
+
+  async start(
+    userId: UUID,
+    workoutId: UUID,
+  ): Promise<WorkoutDetails> {
+    return startWorkout(userId, workoutId);
+  }
+
   async checkTemplateReadiness(
     userId: UUID,
     templateVersionId: UUID,

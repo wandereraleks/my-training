@@ -1,6 +1,7 @@
 
 import {
   useNavigate,
+  useLocation,
   useParams,
 } from 'react-router-dom';
 
@@ -31,6 +32,7 @@ import './exercises.css';
 
 export default function ExerciseDetailsPage() {
   const navigate = useNavigate();
+  const location = useLocation();
 
   const { exerciseId } = useParams<{
     exerciseId: string;
@@ -76,6 +78,22 @@ export default function ExerciseDetailsPage() {
   );
 
   function goBack() {
+    const returnToWorkout =
+      location.state?.returnToWorkout;
+
+    if (
+      typeof returnToWorkout === 'string' &&
+      (
+        returnToWorkout === ROUTES.WORKOUT ||
+        returnToWorkout.startsWith(
+          `${ROUTES.WORKOUT}/`,
+        )
+      )
+    ) {
+      navigate(returnToWorkout, { replace: true });
+      return;
+    }
+
     navigate(ROUTES.EXERCISES);
   }
 

@@ -1,4 +1,7 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+
+import { ROUTES } from '../../shared/config/routes';
 
 import {
   useUser,
@@ -43,6 +46,7 @@ import './calendar.css';
 
 export function CalendarPage() {
   const { currentUser } = useUser();
+  const navigate = useNavigate();
 
   const today = getLocalWorkoutDate();
 
@@ -132,6 +136,15 @@ export function CalendarPage() {
         isLoading={isLoading}
         error={error}
         onCreate={() => setIsCreating(true)}
+        onOpen={() => {
+          const item = workoutsByDate.get(selectedDate);
+
+          if (item) {
+            navigate(
+              `${ROUTES.WORKOUT}/${encodeURIComponent(item.workout.id)}`,
+            );
+          }
+        }}
       />
     </div>
   );
