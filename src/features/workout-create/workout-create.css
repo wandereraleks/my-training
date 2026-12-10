@@ -1,0 +1,249 @@
+.workout-create {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  --workout-warning: #92400e;
+}
+
+.workout-create h1,
+.workout-create p {
+  margin: 0;
+}
+
+.workout-create-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.workout-create-header h1 {
+  font-size: 21px;
+}
+
+.workout-create-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  min-height: 44px;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.workout-create-date {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.workout-create-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--muted);
+}
+
+.workout-create-search:focus-within {
+  border-color: var(--accent);
+}
+
+.workout-create-search svg {
+  flex-shrink: 0;
+}
+
+.workout-create-search input {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: 8px 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 16px;
+}
+
+.workout-create-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.workout-create-filter {
+  min-height: 40px;
+  padding: 7px 12px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.workout-create-filter.active {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+
+.workout-create-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.workout-create-card {
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  min-width: 0;
+}
+
+.workout-create-card.selected {
+  border-color: var(--accent);
+}
+
+.workout-create-template {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 14px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.workout-create-template-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.workout-create-template svg {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+.workout-create-card.selected
+.workout-create-template svg {
+  color: var(--accent);
+}
+
+.workout-create-meta {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.workout-create-readiness {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+}
+
+.workout-create-ready,
+.workout-create-error,
+.workout-create-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.workout-create-ready svg,
+.workout-create-error svg,
+.workout-create-warning svg {
+  flex-shrink: 0;
+}
+
+.workout-create-ready {
+  color: var(--accent);
+}
+
+.workout-create-error {
+  color: var(--danger);
+}
+
+.workout-create-warning {
+  color: var(--workout-warning);
+}
+
+.workout-create-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 24px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  text-align: center;
+}
+
+.workout-create-empty p {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.workout-create-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.workout-create-submit,
+.workout-create-cancel {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.workout-create-submit {
+  border: none;
+  background: var(--accent);
+  color: #fff;
+}
+
+.workout-create-cancel {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.workout-create button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+@media (prefers-color-scheme: dark) {
+  .workout-create {
+    --workout-warning: #fbbf24;
+  }
+
+  .workout-create-submit,
+  .workout-create-filter.active {
+    color: #052e16;
+  }
+}
