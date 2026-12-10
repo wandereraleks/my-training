@@ -3,7 +3,7 @@ import { UserRound, Database } from 'lucide-react';
 
 import { useUser } from '../../app/providers/useUser';
 
-import StorageInfo from '../../features/storage-info/StorageInfo';
+
 
 export default function SettingsPage() {
   const { currentUser } = useUser();
@@ -62,7 +62,10 @@ export default function SettingsPage() {
         </div>
       </section>
 
-      <StorageInfo />
+      <section className="settings-card">
+        <h2>Статистика хранилища</h2>
+        <p>Временно недоступна. Проводится диагностика.</p>
+      </section>
     </div>
   );
 }
