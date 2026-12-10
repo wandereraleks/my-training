@@ -1,0 +1,78 @@
+import {
+  CheckCircle2,
+  Circle,
+  Undo2,
+  SkipForward,
+} from 'lucide-react';
+
+import {
+  ActualSetStatus,
+} from '../../../entities/workout/types';
+
+interface Props {
+  status: ActualSetStatus;
+  disabled?: boolean;
+  onComplete: () => void;
+  onSkip: () => void;
+  onReset: () => void;
+}
+
+export default function ActualSetActions({
+  status,
+  disabled = false,
+  onComplete,
+  onSkip,
+  onReset,
+}: Props) {
+  if (status === ActualSetStatus.COMPLETED) {
+    return (
+      <button
+        type="button"
+        className="actual-set-action is-completed"
+        disabled={disabled}
+        onClick={onReset}
+      >
+        <CheckCircle2 size={20} />
+        <span>Выполнено</span>
+        <Undo2 size={16} />
+      </button>
+    );
+  }
+
+  if (status === ActualSetStatus.SKIPPED) {
+    return (
+      <button
+        type="button"
+        className="actual-set-action is-skipped"
+        disabled={disabled}
+        onClick={onReset}
+      >
+        <SkipForward size={18} />
+        <span>Пропущен · Отменить</span>
+      </button>
+    );
+  }
+
+  return (
+    <div className="actual-set-actions">
+      <button
+        type="button"
+        className="actual-set-action"
+        disabled={disabled}
+        onClick={onComplete}
+      >
+        <Circle size={20} />
+        <span>Отметить выполненным</span>
+      </button>
+
+      <button
+        type="button"
+        className="actual-set-skip"
+        disabled={disabled}
+        onClick={onSkip}
+      >
+        Пропустить подход
+      </button>
+    </div>
+  );
+}

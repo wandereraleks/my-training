@@ -1,3 +1,8 @@
+import { WorkoutBlockStatus } from '../../entities/workout/types';
+import {
+  initializeCardioDistance,
+} from '../../entities/workout/cardio-initialization';
+
 import {
   checkWorkoutSourceReadiness,
 } from './workout-readiness';
@@ -214,6 +219,14 @@ export async function createWorkout(
             sourceBlock.block.sortOrder,
 
           rounds: sourceBlock.block.rounds,
+
+          status:
+            sourceBlock.block.blockType === 'STRETCHING' &&
+            sourceBlock.exercises.length === 0
+              ? WorkoutBlockStatus.PENDING
+              : null,
+
+          completedAt: null,
         };
 
         blocks.push(block);
@@ -298,9 +311,17 @@ export async function createWorkout(
             plannedSets.push(plannedSet);
 
             actualSets.push(
-              createActualSetFromPlan(
-                userId,
-                plannedSet,
+              initializeCardioDistance(
+                createActualSetFromPlan(
+                  userId,
+                  plannedSet,
+                ),
+                {
+                  exercise: exercise.exerciseSnapshot,
+                  setup: exercise.setupSnapshot,
+                  blockType: block.blockType,
+                  rounds: block.rounds,
+                },
               ),
             );
           }

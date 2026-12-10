@@ -35,6 +35,10 @@ export default function BlockSettings({
 }: Props) {
   const supportsRounds = isRoundBlock(block.blockType);
 
+  const isStandaloneStretching =
+    block.blockType === 'STRETCHING' &&
+    block.exercises.length === 0;
+
   function updateRounds(nextRounds: number) {
     if (
       !Number.isSafeInteger(nextRounds) ||
@@ -143,40 +147,44 @@ export default function BlockSettings({
         </div>
       )}
 
-      <RestInput
-        label="Отдых между упражнениями, сек."
-        value={block.restBetweenExercisesSec}
-        onChange={value =>
-          onChange({
-            ...block,
-            restBetweenExercisesSec: value,
-          })
-        }
-      />
+      {!isStandaloneStretching && (
+        <>
+          <RestInput
+            label="Отдых между упражнениями, сек."
+            value={block.restBetweenExercisesSec}
+            onChange={value =>
+              onChange({
+                ...block,
+                restBetweenExercisesSec: value,
+              })
+            }
+          />
 
-      {supportsRounds && (
-        <RestInput
-          label="Отдых между раундами, сек."
-          value={block.restBetweenRoundsSec}
-          onChange={value =>
-            onChange({
-              ...block,
-              restBetweenRoundsSec: value,
-            })
-          }
-        />
+          {supportsRounds && (
+            <RestInput
+              label="Отдых между раундами, сек."
+              value={block.restBetweenRoundsSec}
+              onChange={value =>
+                onChange({
+                  ...block,
+                  restBetweenRoundsSec: value,
+                })
+              }
+            />
+          )}
+
+          <RestInput
+            label="Отдых после блока, сек."
+            value={block.restAfterBlockSec}
+            onChange={value =>
+              onChange({
+                ...block,
+                restAfterBlockSec: value,
+              })
+            }
+          />
+        </>
       )}
-
-      <RestInput
-        label="Отдых после блока, сек."
-        value={block.restAfterBlockSec}
-        onChange={value =>
-          onChange({
-            ...block,
-            restAfterBlockSec: value,
-          })
-        }
-      />
 
       <button
         type="button"

@@ -1,3 +1,7 @@
+import type { WorkoutBlock } from '../../../entities/workout/model';
+import type { WorkoutStatus } from '../../../entities/workout-types';
+import ActualSetList from '../../../features/workout-actual-sets/components/ActualSetList';
+
 import { useNavigate, useLocation } from 'react-router-dom';
 import { BookOpen, ChevronRight } from 'lucide-react';
 import { getExerciseDetailsRoute } from '../../../shared/config/routes';
@@ -23,6 +27,8 @@ interface Props {
   index: number;
   blockType: BlockType;
   rounds: number;
+  block: WorkoutBlock;
+  workoutStatus: WorkoutStatus;
   isExpanded: boolean;
   onToggle: () => void;
 }
@@ -32,6 +38,8 @@ export function WorkoutExerciseCard({
   index,
   blockType,
   rounds,
+  block,
+  workoutStatus,
   isExpanded,
   onToggle,
 }: Props) {
@@ -171,7 +179,13 @@ export function WorkoutExerciseCard({
             Плановые подходы
           </h3>
 
-          {plannedSets.length === 0 ? (
+          {workoutStatus !== 'PLANNED' ? (
+            <ActualSetList
+              details={item}
+              block={block}
+              disabled={workoutStatus !== 'IN_PROGRESS'}
+            />
+          ) : plannedSets.length === 0 ? (
             <p className="workout-muted">
               Нет плановых подходов
             </p>

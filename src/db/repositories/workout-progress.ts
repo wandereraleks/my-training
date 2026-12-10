@@ -1,4 +1,11 @@
-import { ActualSetStatus } from '../../entities/workout/types';
+import {
+  ActualSetStatus,
+  WorkoutBlockStatus,
+} from '../../entities/workout/types';
+
+import {
+  BlockType,
+} from '../../entities/workout-template/types';
 
 import type {
   WorkoutBlockDetails,
@@ -25,7 +32,8 @@ export function calculateWorkoutProgress(
   );
 
   const completedSets = actualSets.filter(
-    ({ status }) => status === ActualSetStatus.COMPLETED,
+    ({ status }) =>
+      status === ActualSetStatus.COMPLETED,
   );
 
   const completedPlannedSetIds = new Set(
@@ -42,6 +50,36 @@ export function calculateWorkoutProgress(
   const completedPlannedSetCount =
     completedPlannedSetIds.size;
 
+  const standaloneBlocks = blocks.filter(
+    ({ block, exercises }) =>
+      block.blockType === BlockType.STRETCHING &&
+      exercises.length === 0 &&
+      block.status != null,
+  );
+
+  const standaloneBlockCount =
+    standaloneBlocks.length;
+
+  const completedStandaloneBlockCount =
+    standaloneBlocks.filter(
+      ({ block }) =>
+        block.status === WorkoutBlockStatus.COMPLETED,
+    ).length;
+
+  const skippedStandaloneBlockCount =
+    standaloneBlocks.filter(
+      ({ block }) =>
+        block.status === WorkoutBlockStatus.SKIPPED,
+    ).length;
+
+  const plannedItemCount =
+    plannedSetCount +
+    standaloneBlockCount;
+
+  const completedPlannedItemCount =
+    completedPlannedSetCount +
+    completedStandaloneBlockCount;
+
   return {
     plannedSetCount,
     completedPlannedSetCount,
@@ -51,19 +89,27 @@ export function calculateWorkoutProgress(
     completedActualSetCount: completedSets.length,
 
     skippedActualSetCount: actualSets.filter(
-      ({ status }) => status === ActualSetStatus.SKIPPED,
+      ({ status }) =>
+        status === ActualSetStatus.SKIPPED,
     ).length,
 
     extraCompletedSetCount: completedSets.filter(
       ({ plannedSetId }) => plannedSetId === null,
     ).length,
 
+    standaloneBlockCount,
+    completedStandaloneBlockCount,
+    skippedStandaloneBlockCount,
+
+    plannedItemCount,
+    completedPlannedItemCount,
+
     completionPercent:
-      plannedSetCount === 0
+      plannedItemCount === 0
         ? 0
-        : Math.round(
-            completedPlannedSetCount /
-              plannedSetCount *
+        : Math.floor(
+            completedPlannedItemCount /
+              plannedItemCount *
               100,
           ),
   };

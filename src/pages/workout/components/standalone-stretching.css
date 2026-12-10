@@ -1,0 +1,93 @@
+.standalone-stretching {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.standalone-stretching.is-completed {
+  border-color: var(--accent);
+}
+
+.standalone-stretching.is-completed
+.stretching-status {
+  color: var(--accent);
+}
+
+.standalone-stretching.is-skipped
+.stretching-status {
+  color: var(--muted);
+}
+
+.stretching-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.stretching-status svg {
+  flex-shrink: 0;
+}
+
+.stretching-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.stretching-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.stretching-button svg {
+  flex-shrink: 0;
+}
+
+.stretching-primary {
+  background: #15803d;
+  border-color: #15803d;
+  color: #fff;
+}
+
+.stretching-button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.stretching-error {
+  margin: 0;
+  color: var(--danger);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.standalone-stretching small {
+  color: var(--muted);
+}
+
+.workout-progress-details {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}

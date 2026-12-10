@@ -69,9 +69,20 @@ export function changeBlockType(
       ? BLOCK_TYPE_LABELS[nextType]
       : block.name,
     rounds: getDefaultRounds(nextType),
+
+    restBetweenExercisesSec:
+      nextType === 'STRETCHING'
+        ? null
+        : block.restBetweenExercisesSec,
+
     restBetweenRoundsSec: isRoundBlock(nextType)
       ? block.restBetweenRoundsSec
       : null,
+
+    restAfterBlockSec:
+      nextType === 'STRETCHING'
+        ? null
+        : block.restAfterBlockSec,
   };
 }
 
@@ -184,10 +195,27 @@ export function changeBlockRounds(
 export function normalizeBlocks(
   blocks: TemplateBlockInput[],
 ): TemplateBlockInput[] {
-  return blocks.map(block => ({
-    ...block,
-    name:
-      block.name.trim() ||
-      BLOCK_TYPE_LABELS[block.blockType],
-  }));
+  return blocks.map(block => {
+    const normalized = {
+      ...block,
+      name:
+        block.name.trim() ||
+        BLOCK_TYPE_LABELS[block.blockType],
+    };
+
+    if (
+      block.blockType === 'STRETCHING' &&
+      block.exercises.length === 0
+    ) {
+      return {
+        ...normalized,
+        rounds: 1,
+        restBetweenExercisesSec: null,
+        restBetweenRoundsSec: null,
+        restAfterBlockSec: null,
+      };
+    }
+
+    return normalized;
+  });
 }

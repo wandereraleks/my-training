@@ -109,6 +109,10 @@ export default function SortableBlockCard({
 
   const block = draft.block;
 
+  const isStandaloneStretching =
+    block.blockType === 'STRETCHING' &&
+    block.exercises.length === 0;
+
   const exerciseCount =
     block.exercises.length;
 
@@ -251,9 +255,15 @@ export default function SortableBlockCard({
       </div>
 
       <div className="block-card-summary">
-        Упражнений: {exerciseCount}
-        {' · '}
-        Подходов: {setCount}
+        {isStandaloneStretching ? (
+          'Самостоятельный блок'
+        ) : (
+          <>
+            Упражнений: {exerciseCount}
+            {' · '}
+            Подходов: {setCount}
+          </>
+        )}
       </div>
 
       {isExpanded && (
@@ -264,18 +274,25 @@ export default function SortableBlockCard({
         />
       )}
 
-      <ExerciseConstructor
-        drafts={exerciseDrafts}
-        blockType={block.blockType}
-          rounds={block.rounds}
-        libraryItems={libraryItems}
-        libraryItemsById={libraryItemsById}
-        savedExercisesById={savedExercisesById}
-        isLoading={isLibraryLoading}
-        error={libraryError}
-        disabled={disabled}
-        onChange={handleExercisesChange}
-      />
+      {isStandaloneStretching ? (
+        <p className="template-editor-hint">
+          Выполняется целиком, без отдельных
+          упражнений и подходов.
+        </p>
+      ) : (
+        <ExerciseConstructor
+          drafts={exerciseDrafts}
+          blockType={block.blockType}
+            rounds={block.rounds}
+          libraryItems={libraryItems}
+          libraryItemsById={libraryItemsById}
+          savedExercisesById={savedExercisesById}
+          isLoading={isLibraryLoading}
+          error={libraryError}
+          disabled={disabled}
+          onChange={handleExercisesChange}
+        />
+      )}
 
       <div className="block-card-actions">
         <button

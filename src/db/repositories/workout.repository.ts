@@ -1,3 +1,37 @@
+import {
+  setWorkoutBlockStatus,
+} from './workout-block-status';
+
+import {
+  WorkoutBlockStatus,
+} from '../../entities/workout/types';
+
+import {
+  addExtraActualSet,
+  removeExtraActualSet,
+} from './workout-extra-set';
+
+import type {
+  AddActualSetInput as ExtraActualSetInput,
+} from '../../entities/workout/inputs';
+
+import type {
+  ActualSet as ExtraActualSet,
+} from '../../entities/workout/model';
+
+import { setActualSetStatus } from './workout-actual-set-status';
+import {
+  updateActualSet,
+} from './workout-actual-set-update';
+
+import type {
+  ActualSet as WorkoutActualSet,
+} from '../../entities/workout/model';
+
+import type {
+  UpdateActualSetInput as ActualSetUpdateInput,
+} from '../../entities/workout/inputs';
+
 import { startWorkout } from './workout-start';
 import { db } from '../database';
 
@@ -42,6 +76,104 @@ export interface WorkoutListOptions {
 }
 
 export class WorkoutRepository {
+  async completeBlock(
+    userId: UUID,
+    blockId: UUID,
+  ) {
+    return setWorkoutBlockStatus(
+      userId,
+      blockId,
+      WorkoutBlockStatus.COMPLETED,
+    );
+  }
+
+  async skipBlock(
+    userId: UUID,
+    blockId: UUID,
+  ) {
+    return setWorkoutBlockStatus(
+      userId,
+      blockId,
+      WorkoutBlockStatus.SKIPPED,
+    );
+  }
+
+  async resetBlockStatus(
+    userId: UUID,
+    blockId: UUID,
+  ) {
+    return setWorkoutBlockStatus(
+      userId,
+      blockId,
+      WorkoutBlockStatus.PENDING,
+    );
+  }
+
+
+  async addActualSet(
+    userId: UUID,
+    input: ExtraActualSetInput,
+  ): Promise<ExtraActualSet> {
+    return addExtraActualSet(userId, input);
+  }
+
+  async removeActualSet(
+    userId: UUID,
+    actualSetId: UUID,
+  ): Promise<void> {
+    return removeExtraActualSet(
+      userId,
+      actualSetId,
+    );
+  }
+
+
+  async completeActualSet(
+    userId: UUID,
+    actualSetId: UUID,
+  ) {
+    return setActualSetStatus(
+      userId,
+      actualSetId,
+      'COMPLETED',
+    );
+  }
+
+  async skipActualSet(
+    userId: UUID,
+    actualSetId: UUID,
+  ) {
+    return setActualSetStatus(
+      userId,
+      actualSetId,
+      'SKIPPED',
+    );
+  }
+
+  async resetActualSetStatus(
+    userId: UUID,
+    actualSetId: UUID,
+  ) {
+    return setActualSetStatus(
+      userId,
+      actualSetId,
+      'PENDING',
+    );
+  }
+
+
+  async updateActualSet(
+    userId: UUID,
+    actualSetId: UUID,
+    input: ActualSetUpdateInput,
+  ): Promise<WorkoutActualSet> {
+    return updateActualSet(
+      userId,
+      actualSetId,
+      input,
+    );
+  }
+
 
   async start(
     userId: UUID,

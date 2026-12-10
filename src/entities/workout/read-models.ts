@@ -14,6 +14,14 @@ export interface WorkoutProgress {
   completedActualSetCount: number;
   skippedActualSetCount: number;
   extraCompletedSetCount: number;
+
+  standaloneBlockCount: number;
+  completedStandaloneBlockCount: number;
+  skippedStandaloneBlockCount: number;
+
+  plannedItemCount: number;
+  completedPlannedItemCount: number;
+
   completionPercent: number;
 }
 

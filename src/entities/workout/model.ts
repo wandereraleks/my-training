@@ -1,3 +1,5 @@
+import type { WorkoutBlockStatus } from './types';
+import type { DistanceMode } from './cardio-calculation';
 import type {
   OwnedEntity,
   UUID,
@@ -38,6 +40,9 @@ export interface Workout extends OwnedEntity {
 }
 
 export interface WorkoutBlock extends OwnedEntity {
+  status: WorkoutBlockStatus | null;
+  completedAt: ISODateTime | null;
+
   workoutId: UUID;
   templateBlockId: UUID;
   name: string;
@@ -105,6 +110,7 @@ export interface ActualSet extends OwnedEntity {
   actualReps: number | null;
   actualDurationSec: number | null;
   actualDistanceM: number | null;
+  distanceMode?: DistanceMode;
   actualSpeedKmh: number | null;
   actualInclinePct: number | null;
 

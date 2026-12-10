@@ -1,3 +1,4 @@
+import type { DistanceMode } from './cardio-calculation';
 import type { UUID } from '../base';
 
 import type {
@@ -13,7 +14,7 @@ export interface CreateWorkoutInput {
   workoutDate: string;
 }
 
-export type UpdateActualSetInput = Partial<
+export type ActualSetNumericInput = Partial<
   Pick<
     ActualSet,
     | 'actualWeightKg'
@@ -66,3 +67,9 @@ export interface ReorderWorkoutExercisesInput {
 export interface FinishWorkoutInput {
   confirmPartial?: boolean;
 }
+
+
+export type UpdateActualSetInput =
+  ActualSetNumericInput & {
+    distanceMode?: DistanceMode;
+  };

@@ -1,3 +1,4 @@
+import type { WorkoutStatus } from '../../../entities/workout-types';
 import { useState } from 'react';
 
 import type {
@@ -17,14 +18,19 @@ import {
   WorkoutExerciseCard,
 } from './WorkoutExerciseCard';
 
+import StandaloneStretchingBlock from
+  './StandaloneStretchingBlock';
+
 interface Props {
   workoutId: UUID;
   blocks: WorkoutBlockDetails[];
+  workoutStatus: WorkoutStatus;
 }
 
 export function WorkoutStructure({
   workoutId,
   blocks,
+  workoutStatus,
 }: Props) {
   const storageKey =
     `my-training:expanded-exercise:${workoutId}`;
@@ -32,7 +38,9 @@ export function WorkoutStructure({
     useState<UUID | null>(
       () => {
         const firstId =
-          blocks[0]?.exercises[0]?.exercise.id ?? null;
+          blocks.find(
+            item => item.exercises.length > 0,
+          )?.exercises[0]?.exercise.id ?? null;
 
         try {
           const saved = sessionStorage.getItem(storageKey);
@@ -91,6 +99,14 @@ export function WorkoutStructure({
             </span>
           </header>
 
+          {item.block.blockType === 'STRETCHING' &&
+            item.exercises.length === 0 && (
+              <StandaloneStretchingBlock
+                block={item.block}
+                workoutStatus={workoutStatus}
+              />
+            )}
+
           {item.exercises.map((exercise, index) => (
             <WorkoutExerciseCard
               key={exercise.exercise.id}
@@ -98,6 +114,8 @@ export function WorkoutStructure({
               index={index}
               blockType={item.block.blockType}
               rounds={item.block.rounds}
+              block={item.block}
+              workoutStatus={workoutStatus}
               isExpanded={
                 expandedId === exercise.exercise.id
               }

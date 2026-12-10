@@ -164,9 +164,32 @@ export function WorkoutPage() {
           max={100}
         />
 
-        <span className="workout-muted">
-          Плановых подходов: {progress.plannedSetCount}
-        </span>
+        <div className="workout-progress-details">
+          {progress.plannedSetCount > 0 && (
+            <span className="workout-muted">
+              Подходы: {progress.completedPlannedSetCount}
+              {' / '}
+              {progress.plannedSetCount}
+            </span>
+          )}
+
+          {progress.standaloneBlockCount > 0 && (
+            <span className="workout-muted">
+              Растяжка: {progress.completedStandaloneBlockCount}
+              {' / '}
+              {progress.standaloneBlockCount}
+
+              {progress.skippedStandaloneBlockCount > 0 &&
+                ` · Пропущено: ${progress.skippedStandaloneBlockCount}`}
+            </span>
+          )}
+
+          {progress.plannedItemCount === 0 && (
+            <span className="workout-muted">
+              План пока пуст
+            </span>
+          )}
+        </div>
       </section>
 
       {workout.status === WorkoutStatus.PLANNED && (
@@ -199,6 +222,7 @@ export function WorkoutPage() {
         key={workout.id}
         workoutId={workout.id}
         blocks={details.blocks}
+        workoutStatus={workout.status}
       />
     </div>
   );

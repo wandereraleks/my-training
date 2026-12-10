@@ -28,3 +28,15 @@ export const WorkoutExerciseOrigin = {
 
 export type WorkoutExerciseOrigin =
   (typeof WorkoutExerciseOrigin)[keyof typeof WorkoutExerciseOrigin];
+
+
+export const WorkoutBlockStatus = {
+  PENDING: 'PENDING',
+  COMPLETED: 'COMPLETED',
+  SKIPPED: 'SKIPPED',
+} as const;
+
+export type WorkoutBlockStatus =
+  typeof WorkoutBlockStatus[
+    keyof typeof WorkoutBlockStatus
+  ];

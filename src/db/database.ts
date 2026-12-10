@@ -128,6 +128,35 @@ export class MyTrainingDatabase extends Dexie {
       exerciseReplacements:
         'id, ownerId, workoutId, &originalExerciseId, &replacementExerciseId',
     });
+
+    this.version(5)
+      .stores({})
+      .upgrade(async (transaction) => {
+        const exercises = await transaction
+          .table('workoutExercises')
+          .toArray();
+
+        const blocksWithExercises = new Set(
+          exercises.map(
+            exercise => exercise.workoutBlockId,
+          ),
+        );
+
+        await transaction
+          .table('workoutBlocks')
+          .toCollection()
+          .modify((block: WorkoutBlock) => {
+            const isStandaloneStretching =
+              block.blockType === 'STRETCHING' &&
+              !blocksWithExercises.has(block.id);
+
+            block.status = isStandaloneStretching
+              ? 'PENDING'
+              : null;
+
+            block.completedAt = null;
+          });
+      });
   }
 }
 

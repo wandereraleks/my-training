@@ -159,7 +159,10 @@ export function validateTemplateReadiness(
       'INTERVAL',
     ].includes(block.blockType);
 
-    if (exercises.length === 0) {
+    if (
+      exercises.length === 0 &&
+      block.blockType !== 'STRETCHING'
+    ) {
       error(
         'EMPTY_BLOCK',
         `Блок «${block.name}» не содержит упражнений.`,

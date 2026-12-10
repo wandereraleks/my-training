@@ -60,6 +60,34 @@ export default function TemplateStructure({
       ) : (
         <div className="template-structure-list">
           {blocks.map((block, index) => {
+            const isStandaloneStretching =
+              block.blockType === 'STRETCHING' &&
+              block.exercises.length === 0;
+
+            if (isStandaloneStretching) {
+              return (
+                <div
+                  className="template-structure-block"
+                  key={index}
+                >
+                  <strong>
+                    {index + 1}.{' '}
+                    {block.name ||
+                      BLOCK_TYPE_LABELS[block.blockType]}
+                  </strong>
+
+                  <span className="template-item-meta">
+                    Самостоятельный блок
+                  </span>
+
+                  <span className="template-item-meta">
+                    Выполняется целиком, без отдельных
+                    упражнений и подходов.
+                  </span>
+                </div>
+              );
+            }
+
             const setCount = block.exercises.reduce(
               (count, exercise) =>
                 count + exercise.sets.length,
