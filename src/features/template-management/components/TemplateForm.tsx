@@ -40,6 +40,15 @@ import type {
 import BlockConstructor from
   '../../template-blocks/components/BlockConstructor';
 
+import { useUser } from
+  '../../../app/providers/useUser';
+
+import { templateExerciseService } from
+  '../../template-exercises/template-exercise.service';
+
+import { assertValidTemplateSets } from
+  '../../template-sets/template-set.validation';
+
 interface Props {
   initialDetails?: WorkoutTemplateDetails;
   onSave: (
@@ -54,6 +63,8 @@ export default function TemplateForm({
   onSave,
   onCancel,
 }: Props) {
+  const { currentUser } = useUser();
+
   const isEdit = initialDetails !== undefined;
 
   const [initialInput] = useState<WorkoutTemplateInput>(
@@ -119,13 +130,26 @@ export default function TemplateForm({
     setError(null);
 
     try {
+      const normalizedInput: WorkoutTemplateInput = {
+        ...currentInput,
+        name: input.name.trim(),
+        description: input.description.trim(),
+        blocks: normalizeBlocks(currentInput.blocks),
+      };
+
+      const library =
+        await templateExerciseService.getLibrary(
+          currentUser.id,
+        );
+
+      assertValidTemplateSets(
+        normalizedInput,
+        library.items,
+        initialDetails,
+      );
+
       await onSave(
-        {
-          ...currentInput,
-          name: input.name.trim(),
-          description: input.description.trim(),
-          blocks: normalizeBlocks(currentInput.blocks),
-        },
+        normalizedInput,
         changeReason.trim(),
       );
     } catch (error) {

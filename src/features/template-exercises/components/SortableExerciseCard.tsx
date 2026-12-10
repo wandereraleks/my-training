@@ -49,7 +49,20 @@ import type {
 import TemplateExerciseSettings from
   './TemplateExerciseSettings';
 
+import type {
+  BlockType,
+} from '../../../entities/workout-template/types';
+
+import {
+  resolveSetContext,
+} from '../../template-sets/set-context';
+
+import ExerciseSetEditor from
+  '../../template-sets/components/ExerciseSetEditor';
+
 interface SortableExerciseCardProps {
+  blockType: BlockType;
+  rounds: number;
   draft: TemplateExerciseDraft;
   index: number;
   totalCount: number;
@@ -159,6 +172,8 @@ function ExerciseCover({
 
 export default function SortableExerciseCard({
   draft,
+  blockType,
+  rounds,
   index,
   totalCount,
   libraryItem,
@@ -187,6 +202,15 @@ export default function SortableExerciseCard({
   });
 
   const exercise = draft.exercise;
+
+  const setContext = resolveSetContext({
+    exercise,
+    blockType,
+    rounds,
+    libraryItem,
+    savedExerciseSnapshot,
+    savedSetupSnapshot,
+  });
 
   const name =
     savedExerciseSnapshot?.name ??
@@ -335,6 +359,28 @@ export default function SortableExerciseCard({
           onChange={onChange}
           onClose={onToggleSettings}
         />
+      )}
+
+      {setContext ? (
+        <ExerciseSetEditor
+          sets={exercise.sets}
+          context={setContext}
+          disabled={disabled}
+          onChange={sets =>
+            onChange({
+              ...exercise,
+              sets,
+            })
+          }
+        />
+      ) : (
+        <div
+          className="template-editor-hint"
+          role="status"
+        >
+          Параметры упражнения недоступны.
+          Существующие подходы сохранены.
+        </div>
       )}
 
       <div className="template-exercise-actions">

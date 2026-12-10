@@ -72,6 +72,7 @@ import TemplateExercisePicker from
 interface ExerciseConstructorProps {
   drafts: TemplateExerciseDraft[];
   blockType: BlockType;
+  rounds: number;
   libraryItems: TemplateExerciseLibraryItem[];
   libraryItemsById: Map<
     UUID,
@@ -93,6 +94,7 @@ interface ExerciseConstructorProps {
 export default function ExerciseConstructor({
   drafts,
   blockType,
+  rounds,
   libraryItems,
   libraryItemsById,
   savedExercisesById,
@@ -556,6 +558,8 @@ export default function ExerciseConstructor({
                 <SortableExerciseCard
                   key={draft.draftId}
                   draft={draft}
+                  blockType={blockType}
+                  rounds={rounds}
                   index={index}
                   totalCount={drafts.length}
                   libraryItem={

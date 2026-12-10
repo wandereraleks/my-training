@@ -14,6 +14,9 @@ import {
   isRoundBlock,
 } from '../../template-blocks/block.config';
 
+import PlannedSetSummary from
+  '../../template-sets/components/PlannedSetSummary';
+
 interface Props {
   blocks: TemplateBlockInput[];
   details?: WorkoutTemplateDetails;
@@ -23,6 +26,15 @@ export default function TemplateStructure({
   blocks,
   details,
 }: Props) {
+  const savedExercises = new Map(
+    (details?.blocks ?? [])
+      .flatMap(block => block.exercises)
+      .map(item => [
+        item.exercise.id,
+        item.exercise,
+      ]),
+  );
+
   const exerciseNames: Record<string, string> = {};
 
   for (const block of details?.blocks ?? []) {
@@ -102,7 +114,12 @@ export default function TemplateStructure({
                 )}
 
                 {block.exercises.map(
-                  (exercise, exerciseIndex) => (
+                  (exercise, exerciseIndex) => {
+                    const saved = savedExercises.get(
+                      exercise.sourceTemplateExerciseId ?? '',
+                    );
+
+                    return (
                     <div
                       className="template-structure-exercise"
                       key={
@@ -120,8 +137,40 @@ export default function TemplateStructure({
                       <span className="template-item-meta">
                         {exercise.sets.length} подх.
                       </span>
+
+                      {saved?.setupSnapshot && (
+                        <span className="template-item-meta">
+                          Настройка: {saved.setupSnapshot.name}
+                        </span>
+                      )}
+
+                      {exercise.restOverrideSec !== null && (
+                        <span className="template-item-meta">
+                          Отдых упражнения:{' '}
+                          {exercise.restOverrideSec} сек.
+                        </span>
+                      )}
+
+                      {exercise.notes.trim() && (
+                        <span className="template-exercise-notes">
+                          {exercise.notes}
+                        </span>
+                      )}
+
+                      {saved && (
+                        <PlannedSetSummary
+                          sets={exercise.sets}
+                          context={{
+                            exercise: saved.exerciseSnapshot,
+                            setup: saved.setupSnapshot,
+                            blockType: block.blockType,
+                            rounds: block.rounds,
+                          }}
+                        />
+                      )}
                     </div>
-                  ),
+                    );
+                  },
                 )}
               </div>
             );

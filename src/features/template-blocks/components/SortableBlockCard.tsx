@@ -267,6 +267,7 @@ export default function SortableBlockCard({
       <ExerciseConstructor
         drafts={exerciseDrafts}
         blockType={block.blockType}
+          rounds={block.rounds}
         libraryItems={libraryItems}
         libraryItemsById={libraryItemsById}
         savedExercisesById={savedExercisesById}
