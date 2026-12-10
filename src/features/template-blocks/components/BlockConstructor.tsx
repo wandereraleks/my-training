@@ -1,39 +1,54 @@
 
-import { useState } from 'react';
-
-import { Plus, Layers } from 'lucide-react';
+import {
+  useMemo,
+  useState,
+} from 'react';
 
 import {
   DndContext,
   closestCenter,
-  PointerSensor,
   KeyboardSensor,
+  PointerSensor,
   useSensor,
   useSensors,
 } from '@dnd-kit/core';
 
-import type { DragEndEvent } from '@dnd-kit/core';
+import type {
+  DragEndEvent,
+} from '@dnd-kit/core';
 
 import {
-  SortableContext,
   arrayMove,
-  verticalListSortingStrategy,
+  SortableContext,
   sortableKeyboardCoordinates,
+  verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
+
+import {
+  Layers,
+  Plus,
+} from 'lucide-react';
+
+import type {
+  UUID,
+} from '../../../entities/base';
 
 import type {
   BlockType,
 } from '../../../entities/workout-template/types';
 
 import type {
-  TemplateBlockInput,
-} from '../../../entities/workout-template/inputs';
-
-import type {
   WorkoutTemplateDetails,
+  TemplateExerciseDetails,
 } from '../../../entities/workout-template/read-models';
 
-import type { TemplateBlockDraft } from '../types';
+import {
+  useTemplateExerciseLibrary,
+} from '../../template-exercises/hooks/useTemplateExerciseLibrary';
+
+import type {
+  TemplateBlockDraft,
+} from '../types';
 
 import {
   createBlock,
@@ -44,11 +59,16 @@ import BlockTypePicker from './BlockTypePicker';
 import SortableBlockCard from './SortableBlockCard';
 
 import '../template-blocks.css';
+import '../../template-exercises/template-exercises.css';
 
-interface Props {
+interface BlockConstructorProps {
   drafts: TemplateBlockDraft[];
   initialDetails?: WorkoutTemplateDetails;
-  onChange: (drafts: TemplateBlockDraft[]) => void;
+
+  onChange: (
+    drafts: TemplateBlockDraft[],
+  ) => void;
+
   disabled?: boolean;
 }
 
@@ -57,12 +77,37 @@ export default function BlockConstructor({
   initialDetails,
   onChange,
   disabled = false,
-}: Props) {
+}: BlockConstructorProps) {
   const [showTypePicker, setShowTypePicker] =
     useState(false);
 
   const [expandedId, setExpandedId] =
     useState<string | null>(null);
+
+  const library =
+    useTemplateExerciseLibrary();
+
+  const savedExercisesById = useMemo(() => {
+    const result = new Map<
+      UUID,
+      TemplateExerciseDetails
+    >();
+
+    for (
+      const block of initialDetails?.blocks ?? []
+    ) {
+      for (
+        const exercise of block.exercises
+      ) {
+        result.set(
+          exercise.exercise.id,
+          exercise,
+        );
+      }
+    }
+
+    return result;
+  }, [initialDetails]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -72,18 +117,10 @@ export default function BlockConstructor({
     }),
 
     useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
+      coordinateGetter:
+        sortableKeyboardCoordinates,
     }),
   );
-
-  const exerciseNames: Record<string, string> = {};
-
-  for (const block of initialDetails?.blocks ?? []) {
-    for (const item of block.exercises) {
-      exerciseNames[item.exercise.id] =
-        item.exercise.exerciseSnapshot.name;
-    }
-  }
 
   const exerciseCount = drafts.reduce(
     (total, draft) =>
@@ -102,33 +139,48 @@ export default function BlockConstructor({
     0,
   );
 
-  function handleAdd(type: BlockType) {
-    if (disabled) return;
+  function handleAdd(
+    blockType: BlockType,
+  ) {
+    if (disabled) {
+      return;
+    }
 
-    const draft = createBlockDraft(createBlock(type));
+    const draft = createBlockDraft(
+      createBlock(blockType),
+    );
 
-    onChange([...drafts, draft]);
+    onChange([
+      ...drafts,
+      draft,
+    ]);
+
     setExpandedId(draft.draftId);
     setShowTypePicker(false);
   }
 
   function handleUpdate(
-    draftId: string,
-    block: TemplateBlockInput,
+    nextDraft: TemplateBlockDraft,
   ) {
-    if (disabled) return;
+    if (disabled) {
+      return;
+    }
 
     onChange(
       drafts.map(draft =>
-        draft.draftId === draftId
-          ? { ...draft, block }
+        draft.draftId === nextDraft.draftId
+          ? nextDraft
           : draft,
       ),
     );
   }
 
-  function handleRemove(draftId: string) {
-    if (disabled) return;
+  function handleRemove(
+    draftId: string,
+  ) {
+    if (disabled) {
+      return;
+    }
 
     onChange(
       drafts.filter(
@@ -157,11 +209,17 @@ export default function BlockConstructor({
     }
 
     onChange(
-      arrayMove(drafts, fromIndex, toIndex),
+      arrayMove(
+        drafts,
+        fromIndex,
+        toIndex,
+      ),
     );
   }
 
-  function handleDragEnd(event: DragEndEvent) {
+  function handleDragEnd(
+    event: DragEndEvent,
+  ) {
     const { active, over } = event;
 
     if (
@@ -173,11 +231,13 @@ export default function BlockConstructor({
     }
 
     const fromIndex = drafts.findIndex(
-      draft => draft.draftId === active.id,
+      draft =>
+        draft.draftId === active.id,
     );
 
     const toIndex = drafts.findIndex(
-      draft => draft.draftId === over.id,
+      draft =>
+        draft.draftId === over.id,
     );
 
     handleMove(fromIndex, toIndex);
@@ -185,26 +245,32 @@ export default function BlockConstructor({
 
   return (
     <section className="template-editor-section block-constructor">
-      <div className="block-constructor-heading">
+      <div className="template-section-heading">
         <h2>Структура тренировки</h2>
+      </div>
 
-        <small>
-          Блоков: {drafts.length}
-          {' · '}
-          Упражнений: {exerciseCount}
-          {' · '}
-          Подходов: {setCount}
-        </small>
+      <div className="block-constructor-summary">
+        Блоков: {drafts.length}
+        {' · '}
+        Упражнений: {exerciseCount}
+        {' · '}
+        Подходов: {setCount}
       </div>
 
       {drafts.length === 0 && (
         <div className="block-constructor-empty">
-          <Layers size={32} />
-          <strong>Пока нет блоков</strong>
+          <Layers
+            size={28}
+            aria-hidden="true"
+          />
 
-          <small>
-            Добавь первый блок тренировки.
-          </small>
+          <strong>
+            В шаблоне пока нет блоков
+          </strong>
+
+          <span>
+            Добавьте первый блок тренировки
+          </span>
         </div>
       )}
 
@@ -214,8 +280,12 @@ export default function BlockConstructor({
         onDragEnd={handleDragEnd}
       >
         <SortableContext
-          items={drafts.map(draft => draft.draftId)}
-          strategy={verticalListSortingStrategy}
+          items={drafts.map(
+            draft => draft.draftId,
+          )}
+          strategy={
+            verticalListSortingStrategy
+          }
         >
           <div className="block-constructor-list">
             {drafts.map((draft, index) => (
@@ -228,17 +298,25 @@ export default function BlockConstructor({
                 isExpanded={
                   expandedId === draft.draftId
                 }
-                exerciseNames={exerciseNames}
+                libraryItems={library.items}
+                libraryItemsById={
+                  library.itemsById
+                }
+                savedExercisesById={
+                  savedExercisesById
+                }
+                isLibraryLoading={
+                  library.isLoading
+                }
+                libraryError={library.error}
                 onToggleSettings={() =>
-                  setExpandedId(previous =>
-                    previous === draft.draftId
+                  setExpandedId(current =>
+                    current === draft.draftId
                       ? null
                       : draft.draftId,
                   )
                 }
-                onChange={block =>
-                  handleUpdate(draft.draftId, block)
-                }
+                onChange={handleUpdate}
                 onMoveUp={() =>
                   handleMove(index, index - 1)
                 }
@@ -254,17 +332,21 @@ export default function BlockConstructor({
         </SortableContext>
       </DndContext>
 
-      {showTypePicker && !disabled ? (
+      {showTypePicker ? (
         <BlockTypePicker
           onSelect={handleAdd}
-          onCancel={() => setShowTypePicker(false)}
+          onCancel={() =>
+            setShowTypePicker(false)
+          }
         />
       ) : (
         <button
           type="button"
           className="template-secondary-button block-add-button"
           disabled={disabled}
-          onClick={() => setShowTypePicker(true)}
+          onClick={() =>
+            setShowTypePicker(true)
+          }
         >
           <Plus size={20} />
           Добавить блок

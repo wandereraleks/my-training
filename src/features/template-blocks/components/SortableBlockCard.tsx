@@ -5,17 +5,37 @@ import {
   GripVertical,
   Pencil,
   Trash2,
-  Plus,
 } from 'lucide-react';
 
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 
 import type {
+  UUID,
+} from '../../../entities/base';
+
+import type {
   TemplateBlockInput,
 } from '../../../entities/workout-template/inputs';
 
-import type { TemplateBlockDraft } from '../types';
+import type {
+  TemplateExerciseDetails,
+} from '../../../entities/workout-template/read-models';
+
+import type {
+  TemplateExerciseLibraryItem,
+} from '../../template-exercises/library.types';
+
+import type {
+  TemplateExerciseDraft,
+} from '../../template-exercises/types';
+
+import ExerciseConstructor from
+  '../../template-exercises/components/ExerciseConstructor';
+
+import type {
+  TemplateBlockDraft,
+} from '../types';
 
 import {
   BLOCK_TYPE_LABELS,
@@ -24,15 +44,34 @@ import {
 
 import BlockSettings from './BlockSettings';
 
-interface Props {
+interface SortableBlockCardProps {
   draft: TemplateBlockDraft;
   index: number;
   totalCount: number;
   disabled?: boolean;
   isExpanded: boolean;
-  exerciseNames: Record<string, string>;
+
+  libraryItems: TemplateExerciseLibraryItem[];
+
+  libraryItemsById: Map<
+    UUID,
+    TemplateExerciseLibraryItem
+  >;
+
+  savedExercisesById: Map<
+    UUID,
+    TemplateExerciseDetails
+  >;
+
+  isLibraryLoading: boolean;
+  libraryError: string | null;
+
   onToggleSettings: () => void;
-  onChange: (block: TemplateBlockInput) => void;
+
+  onChange: (
+    draft: TemplateBlockDraft,
+  ) => void;
+
   onMoveUp: () => void;
   onMoveDown: () => void;
   onRemove: () => void;
@@ -44,13 +83,17 @@ export default function SortableBlockCard({
   totalCount,
   disabled = false,
   isExpanded,
-  exerciseNames,
+  libraryItems,
+  libraryItemsById,
+  savedExercisesById,
+  isLibraryLoading,
+  libraryError,
   onToggleSettings,
   onChange,
   onMoveUp,
   onMoveDown,
   onRemove,
-}: Props) {
+}: SortableBlockCardProps) {
   const {
     attributes,
     listeners,
@@ -66,22 +109,91 @@ export default function SortableBlockCard({
 
   const block = draft.block;
 
+  const exerciseCount =
+    block.exercises.length;
+
   const setCount = block.exercises.reduce(
     (total, exercise) =>
       total + exercise.sets.length,
     0,
   );
 
-  const displayName =
-    block.name.trim() ||
-    BLOCK_TYPE_LABELS[block.blockType];
+  const exerciseDrafts: TemplateExerciseDraft[] =
+    block.exercises.map(
+      (exercise, exerciseIndex) => ({
+        draftId:
+          draft.exerciseDraftIds?.[
+            exerciseIndex
+          ] ??
+          exercise.sourceTemplateExerciseId ??
+          `${draft.draftId}:exercise:${exerciseIndex}`,
+
+        exercise,
+      }),
+    );
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.85 : 1,
+    zIndex: isDragging ? 10 : undefined,
+  };
+
+  function handleBlockChange(
+    nextBlock: TemplateBlockInput,
+  ) {
+    if (disabled) {
+      return;
+    }
+
+    onChange({
+      ...draft,
+      block: nextBlock,
+      exerciseDraftIds: exerciseDrafts.map(
+        item => item.draftId,
+      ),
+    });
+  }
+
+  function handleExercisesChange(
+    nextDrafts: TemplateExerciseDraft[],
+  ) {
+    if (disabled) {
+      return;
+    }
+
+    onChange({
+      ...draft,
+
+      exerciseDraftIds: nextDrafts.map(
+        item => item.draftId,
+      ),
+
+      block: {
+        ...block,
+
+        exercises: nextDrafts.map(
+          item => item.exercise,
+        ),
+      },
+    });
+  }
 
   function handleRemove() {
+    if (disabled) {
+      return;
+    }
+
+    const name =
+      block.name.trim() ||
+      BLOCK_TYPE_LABELS[block.blockType];
+
     const confirmed = window.confirm(
-      `Удалить блок «${displayName}»?\n\n` +
-      `Упражнений: ${block.exercises.length}\n` +
-      `Подходов: ${setCount}\n\n` +
-      'Изменения вступят в силу после сохранения шаблона.',
+      `Удалить блок «${name}»?\n\n` +
+      `Упражнений: ${exerciseCount}.\n` +
+      `Подходов: ${setCount}.\n\n` +
+      'Предыдущие версии шаблона ' +
+      'останутся неизменными.',
     );
 
     if (confirmed) {
@@ -92,45 +204,43 @@ export default function SortableBlockCard({
   return (
     <article
       ref={setNodeRef}
+      style={style}
       className={
-        `sortable-block-card${isDragging ? ' is-dragging' : ''}`
+        'sortable-block-card' +
+        (isDragging ? ' is-dragging' : '')
       }
-      style={{
-        transform: CSS.Transform.toString(transform),
-        transition,
-        opacity: isDragging ? 0.85 : 1,
-        position: 'relative',
-        zIndex: isDragging ? 10 : undefined,
-      }}
     >
       <div className="block-card-header">
         <button
           ref={setActivatorNodeRef}
           type="button"
           className="block-drag-handle"
+          aria-label="Переместить блок"
           disabled={disabled}
           {...attributes}
           {...listeners}
-          aria-label={`Переместить блок ${displayName}`}
         >
           <GripVertical size={22} />
         </button>
 
-        <div className="block-card-title">
+        <div className="block-card-heading">
           <strong>
-            {index + 1}. {displayName}
+            {index + 1}.{' '}
+            {block.name.trim() ||
+              BLOCK_TYPE_LABELS[block.blockType]}
           </strong>
 
-          <small>
+          <span className="block-card-meta">
             {BLOCK_TYPE_LABELS[block.blockType]}
+
             {isRoundBlock(block.blockType) &&
               ` · Раундов: ${block.rounds}`}
-          </small>
+          </span>
         </div>
 
         <button
           type="button"
-          className="template-icon-button"
+          className="template-editor-icon-button"
           aria-label="Настройки блока"
           aria-expanded={isExpanded}
           disabled={disabled}
@@ -141,65 +251,35 @@ export default function SortableBlockCard({
       </div>
 
       <div className="block-card-summary">
-        <span>
-          Упражнений: {block.exercises.length}
-        </span>
-
-        <span>
-          Подходов: {setCount}
-        </span>
+        Упражнений: {exerciseCount}
+        {' · '}
+        Подходов: {setCount}
       </div>
 
       {isExpanded && (
         <BlockSettings
           block={block}
-          onChange={onChange}
+          onChange={handleBlockChange}
           onClose={onToggleSettings}
         />
       )}
 
-      <div className="block-card-exercises">
-        {block.exercises.length === 0 ? (
-          <small className="block-empty-exercises">
-            В блоке пока нет упражнений
-          </small>
-        ) : (
-          block.exercises.map((exercise, exerciseIndex) => (
-            <div
-              key={
-                exercise.sourceTemplateExerciseId ??
-                exerciseIndex
-              }
-              className="block-exercise-preview"
-            >
-              <span>
-                {exerciseIndex + 1}.{' '}
-                {exerciseNames[
-                  exercise.sourceTemplateExerciseId ?? ''
-                ] ?? 'Упражнение'}
-              </span>
-
-              <small>
-                Подходов: {exercise.sets.length}
-              </small>
-            </div>
-          ))
-        )}
-
-        <button
-          type="button"
-          className="template-secondary-button"
-          disabled
-        >
-          <Plus size={18} />
-          Добавить упражнение
-        </button>
-      </div>
+      <ExerciseConstructor
+        drafts={exerciseDrafts}
+        blockType={block.blockType}
+        libraryItems={libraryItems}
+        libraryItemsById={libraryItemsById}
+        savedExercisesById={savedExercisesById}
+        isLoading={isLibraryLoading}
+        error={libraryError}
+        disabled={disabled}
+        onChange={handleExercisesChange}
+      />
 
       <div className="block-card-actions">
         <button
           type="button"
-          className="template-icon-button"
+          className="template-editor-icon-button"
           aria-label="Переместить блок вверх"
           disabled={disabled || index === 0}
           onClick={onMoveUp}
@@ -209,7 +289,7 @@ export default function SortableBlockCard({
 
         <button
           type="button"
-          className="template-icon-button"
+          className="template-editor-icon-button"
           aria-label="Переместить блок вниз"
           disabled={
             disabled ||
@@ -222,7 +302,7 @@ export default function SortableBlockCard({
 
         <button
           type="button"
-          className="template-icon-button block-remove-button"
+          className="template-editor-icon-button block-delete-button"
           aria-label="Удалить блок"
           disabled={disabled}
           onClick={handleRemove}

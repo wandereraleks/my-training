@@ -6,4 +6,6 @@ import type {
 export interface TemplateBlockDraft {
   draftId: string;
   block: TemplateBlockInput;
+
+  exerciseDraftIds?: string[];
 }
