@@ -1,3 +1,12 @@
+import type {
+  Workout,
+  WorkoutBlock,
+  WorkoutExercise,
+  PlannedSet,
+  ActualSet,
+  ExerciseReplacement,
+} from '../entities/workout/model';
+
 
 import Dexie, { type Table } from 'dexie';
 
@@ -48,6 +57,13 @@ export class MyTrainingDatabase extends Dexie {
   templateExercises!: Table<TemplateExercise, UUID>;
   templateSets!: Table<TemplateSet, UUID>;
 
+  workouts!: Table<Workout, UUID>;
+  workoutBlocks!: Table<WorkoutBlock, UUID>;
+  workoutExercises!: Table<WorkoutExercise, UUID>;
+  plannedSets!: Table<PlannedSet, UUID>;
+  actualSets!: Table<ActualSet, UUID>;
+  exerciseReplacements!: Table<ExerciseReplacement, UUID>;
+
   constructor() {
     super('MyTrainingDB');
 
@@ -97,6 +113,21 @@ export class MyTrainingDatabase extends Dexie {
             }
           });
       });
+
+    this.version(4).stores({
+      workouts:
+        'id, ownerId, workoutDate, status, templateVersionId, [ownerId+workoutDate], [ownerId+status]',
+      workoutBlocks:
+        'id, ownerId, workoutId, templateBlockId, &[workoutId+sortOrder]',
+      workoutExercises:
+        'id, ownerId, workoutBlockId, exerciseId, templateExerciseId, setupId, [workoutBlockId+sortOrder]',
+      plannedSets:
+        'id, ownerId, workoutExerciseId, templateSetId, &[workoutExerciseId+setNumber]',
+      actualSets:
+        'id, ownerId, workoutExerciseId, plannedSetId, status, [workoutExerciseId+setNumber]',
+      exerciseReplacements:
+        'id, ownerId, workoutId, &originalExerciseId, &replacementExerciseId',
+    });
   }
 }
 

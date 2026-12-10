@@ -1,0 +1,187 @@
+import { db } from '../database';
+
+import type { UUID } from '../../entities/base';
+
+import {
+  WorkoutStatus,
+} from '../../entities/workout-types';
+
+import type {
+  WorkoutDetails,
+  WorkoutListItem,
+} from '../../entities/workout/read-models';
+
+import {
+  getWorkoutReadTables,
+  readWorkoutDetails,
+  readWorkoutById,
+  toWorkoutListItem,
+} from './workout-read';
+
+import type {
+  CreateWorkoutInput,
+} from '../../entities/workout/inputs';
+
+import {
+  createWorkout,
+} from './workout-create';
+
+import type {
+  TemplateReadinessResult,
+} from '../../entities/workout-template/readiness.types';
+
+import {
+  getWorkoutTemplateReadiness,
+} from './workout-readiness';
+
+export interface WorkoutListOptions {
+  dateFrom?: string;
+  dateTo?: string;
+  status?: WorkoutStatus;
+}
+
+export class WorkoutRepository {
+  async checkTemplateReadiness(
+    userId: UUID,
+    templateVersionId: UUID,
+  ): Promise<TemplateReadinessResult> {
+    return getWorkoutTemplateReadiness(
+      userId,
+      templateVersionId,
+    );
+  }
+
+
+  async create(
+    userId: UUID,
+    input: CreateWorkoutInput,
+  ): Promise<WorkoutDetails> {
+    return createWorkout(userId, input);
+  }
+
+
+  async getAll(
+    userId: UUID,
+    options: WorkoutListOptions = {},
+  ): Promise<WorkoutListItem[]> {
+    return db.transaction(
+      'r',
+      getWorkoutReadTables(),
+      async () => {
+        const workouts = await db.workouts
+          .where('ownerId')
+          .equals(userId)
+          .toArray();
+
+        const filtered = workouts
+          .filter(workout => {
+            if (
+              options.dateFrom &&
+              workout.workoutDate < options.dateFrom
+            ) {
+              return false;
+            }
+
+            if (
+              options.dateTo &&
+              workout.workoutDate > options.dateTo
+            ) {
+              return false;
+            }
+
+            if (
+              options.status &&
+              workout.status !== options.status
+            ) {
+              return false;
+            }
+
+            return true;
+          })
+          .sort((a, b) =>
+            b.workoutDate.localeCompare(a.workoutDate) ||
+            b.createdAt.localeCompare(a.createdAt),
+          );
+
+        const result: WorkoutListItem[] = [];
+
+        for (const workout of filtered) {
+          const details =
+            await readWorkoutDetails(workout);
+
+          result.push(toWorkoutListItem(details));
+        }
+
+        return result;
+      },
+    );
+  }
+
+  async getById(
+    userId: UUID,
+    workoutId: UUID,
+  ): Promise<WorkoutDetails | undefined> {
+    return readWorkoutById(userId, workoutId);
+  }
+
+  async getByDate(
+    userId: UUID,
+    workoutDate: string,
+  ): Promise<WorkoutDetails | undefined> {
+    return db.transaction(
+      'r',
+      getWorkoutReadTables(),
+      async () => {
+        const workouts = await db.workouts
+          .where('[ownerId+workoutDate]')
+          .equals([userId, workoutDate])
+          .toArray();
+
+        if (workouts.length > 1) {
+          throw new Error(
+            'На выбранную дату найдено несколько тренировок.',
+          );
+        }
+
+        const workout = workouts[0];
+
+        return workout
+          ? readWorkoutDetails(workout)
+          : undefined;
+      },
+    );
+  }
+
+  async getActive(
+    userId: UUID,
+  ): Promise<WorkoutDetails | undefined> {
+    return db.transaction(
+      'r',
+      getWorkoutReadTables(),
+      async () => {
+        const workouts = await db.workouts
+          .where('[ownerId+status]')
+          .equals([
+            userId,
+            WorkoutStatus.IN_PROGRESS,
+          ])
+          .toArray();
+
+        if (workouts.length > 1) {
+          throw new Error(
+            'Найдено несколько активных тренировок.',
+          );
+        }
+
+        const workout = workouts[0];
+
+        return workout
+          ? readWorkoutDetails(workout)
+          : undefined;
+      },
+    );
+  }
+}
+
+export const workoutRepository =
+  new WorkoutRepository();
