@@ -28,7 +28,17 @@ import {
   toTemplateInput,
 } from '../template.mapper';
 
-import TemplateStructure from './TemplateStructure';
+import {
+  createBlockDrafts,
+  normalizeBlocks,
+} from '../../template-blocks/block.utils';
+
+import type {
+  TemplateBlockDraft,
+} from '../../template-blocks/types';
+
+import BlockConstructor from
+  '../../template-blocks/components/BlockConstructor';
 
 interface Props {
   initialDetails?: WorkoutTemplateDetails;
@@ -56,14 +66,25 @@ export default function TemplateForm({
   const [input, setInput] =
     useState<WorkoutTemplateInput>(initialInput);
 
+  const [drafts, setDrafts] =
+    useState<TemplateBlockDraft[]>(
+      () => createBlockDrafts(initialInput.blocks),
+    );
+
   const [changeReason, setChangeReason] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const savingRef = useRef(false);
 
+  const currentInput: WorkoutTemplateInput = {
+    ...input,
+    blocks: drafts.map(draft => draft.block),
+  };
+
   const isDirty =
-    JSON.stringify(input) !== JSON.stringify(initialInput) ||
+    JSON.stringify(currentInput) !==
+      JSON.stringify(initialInput) ||
     changeReason.trim() !== '';
 
   function handleCancel() {
@@ -100,9 +121,10 @@ export default function TemplateForm({
     try {
       await onSave(
         {
-          ...input,
+          ...currentInput,
           name: input.name.trim(),
           description: input.description.trim(),
+          blocks: normalizeBlocks(currentInput.blocks),
         },
         changeReason.trim(),
       );
@@ -220,10 +242,11 @@ export default function TemplateForm({
             </label>
           </section>
 
-          <TemplateStructure
-            blocks={input.blocks}
-            details={initialDetails}
-            isEditor
+          <BlockConstructor
+            drafts={drafts}
+            initialDetails={initialDetails}
+            onChange={setDrafts}
+            disabled={isSaving}
           />
 
           {isEdit && (
@@ -250,7 +273,10 @@ export default function TemplateForm({
         </fieldset>
 
         {error && (
-          <div className="template-editor-error" role="alert">
+          <div
+            className="template-editor-error"
+            role="alert"
+          >
             <AlertCircle size={20} />
             <span>{error}</span>
           </div>

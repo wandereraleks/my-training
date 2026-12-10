@@ -1,39 +1,37 @@
 
-import { Layers, Plus } from 'lucide-react';
+import { Layers } from 'lucide-react';
 
 import type {
   TemplateBlockInput,
 } from '../../../entities/workout-template/inputs';
 
 import type {
-  BlockType,
-} from '../../../entities/workout-template/types';
-
-import type {
   WorkoutTemplateDetails,
 } from '../../../entities/workout-template/read-models';
 
-const BLOCK_TYPE_LABELS: Record<BlockType, string> = {
-  WARMUP: 'Разминка',
-  SEQUENTIAL: 'Последовательный блок',
-  CIRCUIT: 'Круговая тренировка',
-  SUPERSET: 'Суперсет',
-  INTERVAL: 'Интервальный блок',
-  CARDIO: 'Кардио',
-  STRETCHING: 'Растяжка',
-};
+import {
+  BLOCK_TYPE_LABELS,
+  isRoundBlock,
+} from '../../template-blocks/block.config';
 
 interface Props {
   blocks: TemplateBlockInput[];
   details?: WorkoutTemplateDetails;
-  isEditor?: boolean;
 }
 
 export default function TemplateStructure({
   blocks,
   details,
-  isEditor = false,
 }: Props) {
+  const exerciseNames: Record<string, string> = {};
+
+  for (const block of details?.blocks ?? []) {
+    for (const item of block.exercises) {
+      exerciseNames[item.exercise.id] =
+        item.exercise.exerciseSnapshot.name;
+    }
+  }
+
   return (
     <section className="template-editor-section">
       <div className="template-section-heading">
@@ -45,11 +43,7 @@ export default function TemplateStructure({
         <div className="template-structure-empty">
           <Layers size={32} />
           <strong>Пока нет блоков</strong>
-          <p>
-            {isEditor
-              ? 'Можно сохранить шаблон и наполнить его позже.'
-              : 'Структура тренировки ещё не заполнена.'}
-          </p>
+          <p>Структура тренировки ещё не заполнена.</p>
         </div>
       ) : (
         <div className="template-structure-list">
@@ -65,11 +59,11 @@ export default function TemplateStructure({
                 className="template-structure-block"
                 key={index}
               >
-                <div className="template-section-heading">
-                  <strong>
-                    {block.name || BLOCK_TYPE_LABELS[block.blockType]}
-                  </strong>
-                </div>
+                <strong>
+                  {index + 1}.{' '}
+                  {block.name ||
+                    BLOCK_TYPE_LABELS[block.blockType]}
+                </strong>
 
                 <span className="template-item-meta">
                   {BLOCK_TYPE_LABELS[block.blockType]}
@@ -79,55 +73,60 @@ export default function TemplateStructure({
                   {setCount} подх.
                 </span>
 
-                {block.rounds > 1 && (
+                {isRoundBlock(block.blockType) && (
                   <span className="template-item-meta">
                     Раундов: {block.rounds}
                   </span>
                 )}
 
-                {block.exercises.map((exercise, exerciseIndex) => {
-                  const snapshot =
-                    details?.blocks[index]
-                      ?.exercises[exerciseIndex]
-                      ?.exercise.exerciseSnapshot;
+                {block.restBetweenExercisesSec !== null && (
+                  <span className="template-item-meta">
+                    Отдых между упражнениями:{' '}
+                    {block.restBetweenExercisesSec} сек.
+                  </span>
+                )}
 
-                  return (
+                {isRoundBlock(block.blockType) &&
+                  block.restBetweenRoundsSec !== null && (
+                    <span className="template-item-meta">
+                      Отдых между раундами:{' '}
+                      {block.restBetweenRoundsSec} сек.
+                    </span>
+                  )}
+
+                {block.restAfterBlockSec !== null && (
+                  <span className="template-item-meta">
+                    Отдых после блока:{' '}
+                    {block.restAfterBlockSec} сек.
+                  </span>
+                )}
+
+                {block.exercises.map(
+                  (exercise, exerciseIndex) => (
                     <div
                       className="template-structure-exercise"
-                      key={exerciseIndex}
+                      key={
+                        exercise.sourceTemplateExerciseId ??
+                        exerciseIndex
+                      }
                     >
                       <span>
                         {exerciseIndex + 1}.{' '}
-                        {snapshot?.name ?? 'Упражнение'}
+                        {exerciseNames[
+                          exercise.sourceTemplateExerciseId ?? ''
+                        ] ?? 'Упражнение'}
                       </span>
 
                       <span className="template-item-meta">
                         {exercise.sets.length} подх.
                       </span>
                     </div>
-                  );
-                })}
+                  ),
+                )}
               </div>
             );
           })}
         </div>
-      )}
-
-      {isEditor && (
-        <>
-          <button
-            type="button"
-            className="template-secondary-button"
-            disabled
-          >
-            <Plus size={18} />
-            Добавить блок
-          </button>
-
-          <span className="template-editor-hint">
-            Управление блоками появится на следующем этапе.
-          </span>
-        </>
       )}
     </section>
   );
