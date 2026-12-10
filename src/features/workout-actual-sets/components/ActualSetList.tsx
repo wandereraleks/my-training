@@ -1,4 +1,12 @@
-import { useRef, useState } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+
+import {
+  workoutSaveRegistry,
+} from '../workout-save-registry';
 
 import { actualSetOperationQueue } from '../operation-queue';
 
@@ -19,6 +27,7 @@ import type {
 
 import {
   WorkoutExerciseStatus,
+  ActualSetStatus,
 } from '../../../entities/workout/types';
 
 import {
@@ -41,12 +50,14 @@ import '../workout-actual-sets.css';
 
 interface Props {
   details: WorkoutExerciseDetails;
+  roundNumber?: number;
   block: WorkoutBlock;
   disabled?: boolean;
 }
 
 export default function ActualSetList({
   details,
+  roundNumber,
   block,
   disabled = false,
 }: Props) {
@@ -57,11 +68,19 @@ export default function ActualSetList({
 
   const pendingRef = useRef(0);
 
-  const {
-    exercise,
-    plannedSets,
-    actualSets,
-  } = details;
+  const { exercise } = details;
+
+  const plannedSets = roundNumber === undefined
+    ? details.plannedSets
+    : details.plannedSets.filter(
+        set => set.roundNumber === roundNumber,
+      );
+
+  const actualSets = roundNumber === undefined
+    ? details.actualSets
+    : details.actualSets.filter(
+        set => set.roundNumber === roundNumber,
+      );
 
   const context: SetContext = {
     exercise: exercise.exerciseSnapshot,
@@ -85,6 +104,171 @@ export default function ActualSetList({
     actualSets,
     exercise.exerciseSnapshot.isUnilateral,
   );
+
+  const orderedSets = groups.flatMap(group =>
+    group.kind === 'PAIR'
+      ? [group.left, group.right]
+      : [group.set],
+  );
+
+  const [expandedSetId, setExpandedSetId] =
+    useState<string | null>(() =>
+      orderedSets.find(
+        set => set.status === ActualSetStatus.PENDING,
+      )?.id ?? null,
+    );
+
+  const switchingSetRef = useRef(false);
+
+  const [isSwitchingSet, setIsSwitchingSet] =
+    useState(false);
+
+  const previousStatusesRef = useRef(
+    new Map(
+      orderedSets.map(set => [set.id, set.status]),
+    ),
+  );
+
+  async function toggleSet(id: string) {
+    if (switchingSetRef.current) {
+      return;
+    }
+
+    switchingSetRef.current = true;
+    setIsSwitchingSet(true);
+    setError('');
+
+    try {
+      await workoutSaveRegistry.flushExercise(
+        exercise.id,
+      );
+
+      setExpandedSetId(
+        current => current === id ? null : id,
+      );
+    } catch (error) {
+      setError(
+        error instanceof Error
+          ? error.message
+          : 'Не удалось сохранить подход.',
+      );
+    } finally {
+      switchingSetRef.current = false;
+      setIsSwitchingSet(false);
+    }
+  }
+
+  const latestSetsRef = useRef(orderedSets);
+
+  useEffect(() => {
+    latestSetsRef.current = orderedSets;
+  }, [orderedSets]);
+
+  useEffect(() => {
+    if (
+      isDisabled ||
+      switchingSetRef.current
+    ) {
+      return;
+    }
+
+    const previous = previousStatusesRef.current;
+
+    previousStatusesRef.current = new Map(
+      orderedSets.map(set => [set.id, set.status]),
+    );
+
+    const index = orderedSets.findIndex(
+      set => set.id === expandedSetId,
+    );
+
+    const current = orderedSets[index];
+
+    const added = expandedSetId === null
+      ? orderedSets.find(set =>
+          !previous.has(set.id) &&
+          set.status === ActualSetStatus.PENDING
+        )
+      : undefined;
+
+    if (expandedSetId === null && !added) {
+      return;
+    }
+
+    if (
+      current &&
+      (
+        previous.get(current.id) !== ActualSetStatus.PENDING ||
+        current.status === ActualSetStatus.PENDING
+      )
+    ) {
+      return;
+    }
+
+    let cancelled = false;
+
+    async function autoAdvance() {
+      switchingSetRef.current = true;
+
+      try {
+        await workoutSaveRegistry.flushExercise(
+          exercise.id,
+        );
+
+        if (cancelled) return;
+
+        const sets = latestSetsRef.current;
+        const latestIndex = sets.findIndex(
+          set => set.id === expandedSetId,
+        );
+
+        if (
+          latestIndex >= 0 &&
+          sets[latestIndex].status === ActualSetStatus.PENDING
+        ) {
+          return;
+        }
+
+        const next = added
+          ? sets.find(set =>
+              set.id === added.id &&
+              set.status === ActualSetStatus.PENDING
+            )
+          : sets.slice(latestIndex + 1).find(
+              set => set.status === ActualSetStatus.PENDING,
+            ) ?? sets.find(
+              set => set.status === ActualSetStatus.PENDING,
+            );
+
+        setExpandedSetId(value =>
+          value === expandedSetId
+            ? next?.id ?? null
+            : value,
+        );
+      } catch (error) {
+        if (!cancelled) {
+          setError(
+            error instanceof Error
+              ? error.message
+              : 'Не удалось сохранить подход.',
+          );
+        }
+      } finally {
+        switchingSetRef.current = false;
+      }
+    }
+
+    void autoAdvance();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    orderedSets,
+    expandedSetId,
+    isDisabled,
+    exercise.id,
+  ]);
 
   async function runOperation(
     key: string,
@@ -134,7 +318,11 @@ export default function ActualSetList({
               : undefined
           }
           context={context}
-          disabled={isDisabled}
+          disabled={isDisabled || isSwitchingSet}
+          isExpanded={expandedSetId === set.id}
+          onToggle={() => {
+            void toggleSet(set.id);
+          }}
           onChange={input =>
             runOperation(set.id, () =>
               workoutRepository.updateActualSet(
@@ -191,7 +379,13 @@ export default function ActualSetList({
 
   return (
     <div className="actual-set-list">
-      <h4>Выполнение упражнения</h4>
+      <h4>
+        Подходы · {
+          actualSets.filter(
+            set => set.status === ActualSetStatus.COMPLETED,
+          ).length
+        }/{actualSets.length}
+      </h4>
 
       {groups.length === 0 && (
         <p className="actual-set-empty">
@@ -218,6 +412,7 @@ export default function ActualSetList({
         exercise={exercise}
         block={block}
         actualSets={actualSets}
+        roundNumber={roundNumber}
         disabled={
           isDisabled ||
           isBusy ||

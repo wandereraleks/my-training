@@ -30,6 +30,7 @@ import PlannedSetSummary from '../../../features/template-sets/components/Planne
 
 interface Props {
   item: WorkoutExerciseDetails;
+  roundNumber?: number;
   index: number;
   blockType: BlockType;
   rounds: number;
@@ -42,6 +43,7 @@ interface Props {
 
 export function WorkoutExerciseCard({
   item,
+  roundNumber,
   index,
   blockType,
   rounds,
@@ -62,11 +64,19 @@ export function WorkoutExerciseCard({
   const [navigationError, setNavigationError] =
     useState('');
 
-  const {
-    exercise,
-    plannedSets,
-    actualSets,
-  } = item;
+  const { exercise } = item;
+
+  const plannedSets = roundNumber === undefined
+    ? item.plannedSets
+    : item.plannedSets.filter(
+        set => set.roundNumber === roundNumber,
+      );
+
+  const actualSets = roundNumber === undefined
+    ? item.actualSets
+    : item.actualSets.filter(
+        set => set.roundNumber === roundNumber,
+      );
 
   async function openTechnique() {
     if (
@@ -241,13 +251,17 @@ export function WorkoutExerciseCard({
             </div>
           )}
 
-          <h3 className="workout-plan-heading">
-            Плановые подходы
-          </h3>
+          {workoutStatus === 'PLANNED' && (
+            <h3 className="workout-plan-heading">
+              Плановые подходы
+            </h3>
+          )}
 
           {workoutStatus !== 'PLANNED' ? (
             <ActualSetList
+              key={roundNumber ?? 'all'}
               details={item}
+              roundNumber={roundNumber}
               block={block}
               disabled={
                 workoutStatus !== 'IN_PROGRESS' ||

@@ -26,6 +26,7 @@ interface Props {
   exercise: WorkoutExercise;
   block: WorkoutBlock;
   actualSets: ActualSet[];
+  roundNumber?: number;
   disabled?: boolean;
   onAdd: (
     input: AddActualSetInput,
@@ -36,6 +37,7 @@ export default function AddActualSetButton({
   exercise,
   block,
   actualSets,
+  roundNumber,
   disabled = false,
   onAdd,
 }: Props) {
@@ -67,7 +69,7 @@ export default function AddActualSetButton({
   );
 
   const [round, setRound] = useState(
-    lastSet?.roundNumber ?? 1,
+    roundNumber ?? lastSet?.roundNumber ?? 1,
   );
 
   const [setType, setSetType] = useState<SetType>(
@@ -93,7 +95,9 @@ export default function AddActualSetButton({
     try {
       await onAdd({
         workoutExerciseId: exercise.id,
-        roundNumber: hasRounds ? round : null,
+        roundNumber: hasRounds
+          ? roundNumber ?? round
+          : null,
         pairNumber: null,
         setType,
         side: isUnilateral
@@ -177,7 +181,13 @@ export default function AddActualSetButton({
         </label>
       )}
 
-      {hasRounds && (
+      {hasRounds && roundNumber !== undefined && (
+        <span className="actual-set-meta">
+          Раунд {roundNumber}
+        </span>
+      )}
+
+      {hasRounds && roundNumber === undefined && (
         <label>
           Раунд
 

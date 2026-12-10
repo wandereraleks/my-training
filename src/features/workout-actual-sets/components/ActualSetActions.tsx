@@ -1,6 +1,6 @@
 import {
   CheckCircle2,
-  Circle,
+  Check,
   Undo2,
   SkipForward,
 } from 'lucide-react';
@@ -61,17 +61,19 @@ export default function ActualSetActions({
         disabled={disabled}
         onClick={onComplete}
       >
-        <Circle size={20} />
-        <span>Отметить выполненным</span>
+        <Check size={18} />
+        <span>Выполнено</span>
       </button>
 
       <button
         type="button"
         className="actual-set-skip"
+        aria-label="Пропустить подход"
+        title="Пропустить подход"
         disabled={disabled}
         onClick={onSkip}
       >
-        Пропустить подход
+        <SkipForward size={20} />
       </button>
     </div>
   );

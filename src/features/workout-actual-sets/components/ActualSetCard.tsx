@@ -3,7 +3,14 @@ import { useEffect, useRef, useState } from 'react';
 import {
   workoutSaveRegistry,
 } from '../workout-save-registry';
-import { Trash2 } from 'lucide-react';
+import {
+  Trash2,
+  ChevronDown,
+  ChevronUp,
+  CheckCircle2,
+  Circle,
+  SkipForward,
+} from 'lucide-react';
 
 import {
   ActualSetSaveContext,
@@ -30,8 +37,10 @@ import {
   ActualSetStatus,
 } from '../../../entities/workout/types';
 
-import PlannedSetSummary
-  from '../../template-sets/components/PlannedSetSummary';
+import {
+  formatPlannedSet,
+  formatActualSet,
+} from '../compact-set-summary';
 
 import ActualSetFields from './ActualSetFields';
 import ActualSetActions from './ActualSetActions';
@@ -41,6 +50,8 @@ interface Props {
   plannedSet?: PlannedSet;
   context: SetContext;
   disabled?: boolean;
+  isExpanded: boolean;
+  onToggle: () => void;
   onChange: (
     input: UpdateActualSetInput,
   ) => Promise<void>;
@@ -55,6 +66,8 @@ export default function ActualSetCard({
   plannedSet,
   context,
   disabled = false,
+  isExpanded,
+  onToggle,
   onChange,
   onComplete,
   onSkip,
@@ -217,6 +230,7 @@ export default function ActualSetCard({
 
   const className = [
     'actual-set-card',
+    isExpanded ? 'is-expanded' : 'is-collapsed',
     isCompleted ? 'is-completed' : '',
     isSkipped ? 'is-skipped' : '',
     isExtra ? 'is-extra' : '',
@@ -225,8 +239,29 @@ export default function ActualSetCard({
   return (
     <section className={className}>
       <header className="actual-set-header">
-        <div className="actual-set-heading">
-          <strong>Подход {set.setNumber}</strong>
+        <button
+          type="button"
+          className="actual-set-toggle"
+          aria-expanded={isExpanded}
+          disabled={isActing || isAwaitingConfirmation}
+          onClick={onToggle}
+        >
+          {isCompleted ? (
+            <CheckCircle2 size={20} />
+          ) : isSkipped ? (
+            <SkipForward size={18} />
+          ) : (
+            <Circle size={18} />
+          )}
+
+          <span className="actual-set-heading">
+            <strong>
+              {set.side === 'LEFT'
+                ? 'Левая сторона'
+                : set.side === 'RIGHT'
+                  ? 'Правая сторона'
+                  : `Подход ${set.setNumber}`}
+            </strong>
 
           <span className="actual-set-meta">
             {set.setType === 'WARMUP'
@@ -236,21 +271,32 @@ export default function ActualSetCard({
             {set.roundNumber !== null &&
               ` · Раунд ${set.roundNumber}`}
 
-            {set.side === 'LEFT' &&
-              ' · Левая сторона'}
-
-            {set.side === 'RIGHT' &&
-              ' · Правая сторона'}
-
             {set.intervalPhase === 'WORK' &&
               ' · Работа'}
 
             {set.intervalPhase === 'RECOVERY' &&
               ' · Восстановление'}
           </span>
-        </div>
 
-        {isExtra && (
+          {!isExpanded && (
+            <span className="actual-set-compact-summary">
+              {isCompleted
+                ? formatActualSet(set, context)
+                : isSkipped
+                  ? 'Пропущен'
+                  : plannedSet
+                    ? `План: ${formatPlannedSet(plannedSet, context)}`
+                    : 'Внеплановый подход'}
+            </span>
+          )}
+          </span>
+
+          {isExpanded
+            ? <ChevronUp size={18} />
+            : <ChevronDown size={18} />}
+        </button>
+
+        {isExtra && isExpanded && (
           <button
             type="button"
             className="actual-set-remove"
@@ -265,37 +311,25 @@ export default function ActualSetCard({
         )}
       </header>
 
-      {isExtra ? (
-        <div className="actual-set-extra-label">
-          Внеплановый подход
-        </div>
-      ) : plannedSet ? (
-        <div className="actual-set-plan">
-          <span className="actual-set-section-label">
-            План
+      <div
+        className="actual-set-body"
+        hidden={!isExpanded}
+      >
+        {isExtra ? (
+          <span className="actual-set-extra-label">
+            Внеплановый подход
           </span>
+        ) : plannedSet ? (
+          <div className="actual-set-plan">
+            План: {formatPlannedSet(plannedSet, context)}
+          </div>
+        ) : (
+          <div className="actual-set-error">
+            Плановый подход не найден.
+          </div>
+        )}
 
-          <PlannedSetSummary
-            sets={[
-              {
-                ...plannedSet,
-                restOverrideSec: null,
-              },
-            ]}
-            context={context}
-          />
-        </div>
-      ) : (
-        <div className="actual-set-error">
-          Плановый подход не найден.
-        </div>
-      )}
-
-      <div className="actual-set-fact">
-        <span className="actual-set-section-label">
-          Фактический результат
-        </span>
-
+        <div className="actual-set-fact">
         <ActualSetSaveContext.Provider value={coordinator}>
           <ActualSetFields
             set={set}
@@ -336,6 +370,8 @@ export default function ActualSetCard({
           );
         }}
       />
+
+      </div>
 
       {(isActing || isAwaitingConfirmation) && (
         <span

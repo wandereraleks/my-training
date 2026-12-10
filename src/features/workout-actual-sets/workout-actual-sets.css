@@ -403,3 +403,202 @@
   font-size: 24px;
   font-variant-numeric: tabular-nums;
 }
+
+/* Compact actual set interface */
+
+.actual-set-list {
+  gap: 6px;
+}
+
+.actual-set-card {
+  padding: 8px;
+  gap: 6px;
+  border-radius: 10px;
+  container-type: inline-size;
+}
+
+.actual-set-card.is-expanded:not(.is-skipped) {
+  border-color: var(--accent);
+}
+
+.actual-set-header {
+  gap: 4px;
+}
+
+.actual-set-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.actual-set-toggle > svg {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+.actual-set-card.is-completed
+.actual-set-toggle > svg:first-child {
+  color: var(--accent);
+}
+
+.actual-set-heading {
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.actual-set-heading strong {
+  font-size: 14px;
+}
+
+.actual-set-compact-summary {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.actual-set-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.actual-set-body[hidden] {
+  display: none;
+}
+
+.actual-set-plan {
+  display: block;
+  padding: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.actual-set-fact,
+.actual-set-fields {
+  gap: 6px;
+}
+
+.actual-set-fields {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.actual-number-field,
+.actual-number-label {
+  gap: 3px;
+}
+
+.actual-number-control {
+  gap: 2px;
+}
+
+.actual-number-control button,
+.actual-number-control input {
+  border-radius: 7px;
+}
+
+.actual-set-actions {
+  flex-direction: row;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.actual-set-action {
+  flex: 1;
+  min-width: 0;
+  padding: 6px;
+  gap: 6px;
+}
+
+.actual-set-actions .actual-set-action {
+  background: var(--accent);
+  color: #fff;
+}
+
+.actual-set-skip {
+  flex: 0 0 44px;
+  width: 44px;
+  padding: 0;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.actual-set-pair {
+  padding: 6px;
+  gap: 6px;
+  border-radius: 10px;
+}
+
+.actual-set-pair-header {
+  padding: 2px 4px;
+  font-size: 13px;
+}
+
+.actual-set-pair-sides {
+  gap: 6px;
+}
+
+.actual-set-add-container,
+.actual-set-add-form {
+  gap: 6px;
+}
+
+.actual-set-add {
+  min-height: 44px;
+  padding: 6px;
+  font-size: 14px;
+}
+
+.actual-duration-field,
+.cardio-distance-field {
+  grid-column: 1 / -1;
+  gap: 6px;
+}
+
+.actual-duration-fields {
+  gap: 6px;
+}
+
+.cardio-distance-result {
+  padding: 8px;
+  gap: 3px;
+}
+
+.cardio-distance-result strong {
+  font-size: 20px;
+}
+
+@container (min-width: 290px) {
+  .actual-set-fields,
+  .actual-duration-fields {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+  }
+
+  .actual-number-label > span {
+    min-height: 32px;
+    display: flex;
+    align-items: flex-end;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .actual-set-actions .actual-set-action {
+    color: #052e16;
+  }
+}

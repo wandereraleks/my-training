@@ -48,22 +48,11 @@ export default function ActualSetPairCard({
         </strong>
 
         <span className="actual-set-meta">
-          {completedCount}/2 стороны
+          {completedCount}/2
+          {skippedCount > 0 &&
+            ` · Пропущено: ${skippedCount}`}
         </span>
       </header>
-
-      <progress
-        className="actual-set-pair-progress"
-        value={completedCount}
-        max={2}
-        aria-label="Выполнение сторон"
-      />
-
-      {skippedCount > 0 && (
-        <span className="actual-set-meta">
-          Пропущено сторон: {skippedCount}
-        </span>
-      )}
 
       <div className="actual-set-pair-sides">
         {children}
