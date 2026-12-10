@@ -39,7 +39,15 @@ const navigationItems = [
   },
 ];
 
-export default function BottomNavigation() {
+interface Props {
+  disabled?: boolean;
+  onNavigate: (path: string) => void;
+}
+
+export default function BottomNavigation({
+  disabled = false,
+  onNavigate,
+}: Props) {
   return (
     <nav
       className="bottom-navigation"
@@ -52,6 +60,14 @@ export default function BottomNavigation() {
           <NavLink
             key={item.path}
             to={item.path}
+            aria-disabled={disabled}
+            onClick={event => {
+              event.preventDefault();
+
+              if (!disabled) {
+                onNavigate(item.path);
+              }
+            }}
             end={item.path === ROUTES.CALENDAR}
             className={({ isActive }) =>
               `navigation-item${isActive ? ' active' : ''}`

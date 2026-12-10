@@ -1,5 +1,7 @@
 import { useRef, useState } from 'react';
 
+import { actualSetOperationQueue } from '../operation-queue';
+
 import { useUser }
   from '../../../app/providers/useUser';
 
@@ -53,7 +55,7 @@ export default function ActualSetList({
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState('');
 
-  const busyRef = useRef(false);
+  const pendingRef = useRef(0);
 
   const {
     exercise,
@@ -73,7 +75,7 @@ export default function ActualSetList({
     exercise.status === WorkoutExerciseStatus.REPLACED;
 
   const isDisabled =
-    disabled || isBusy || isProtected;
+    disabled || isProtected;
 
   const plannedById = new Map(
     plannedSets.map(set => [set.id, set]),
@@ -85,24 +87,21 @@ export default function ActualSetList({
   );
 
   async function runOperation(
+    key: string,
     operation: () => Promise<unknown>,
   ): Promise<void> {
-    if (
-      busyRef.current ||
-      disabled ||
-      isProtected
-    ) {
+    if (isProtected) {
       throw new Error(
-        'Дождитесь завершения текущей операции.',
+        'Редактирование недоступно.',
       );
     }
 
-    busyRef.current = true;
+    pendingRef.current += 1;
     setIsBusy(true);
     setError('');
 
     try {
-      await operation();
+      await actualSetOperationQueue.enqueue(key, operation);
     } catch (error) {
       setError(
         error instanceof Error
@@ -112,17 +111,16 @@ export default function ActualSetList({
 
       throw error;
     } finally {
-      busyRef.current = false;
-      setIsBusy(false);
+      pendingRef.current -= 1;
+      setIsBusy(pendingRef.current > 0);
     }
   }
 
   function runAction(
+    key: string,
     operation: () => Promise<unknown>,
-  ) {
-    void runOperation(operation).catch(() => {
-      // Ошибка уже отображается в интерфейсе.
-    });
+  ): Promise<void> {
+    return runOperation(key, operation);
   }
 
   function renderSet(set: ActualSet) {
@@ -138,7 +136,7 @@ export default function ActualSetList({
           context={context}
           disabled={isDisabled}
           onChange={input =>
-            runOperation(() =>
+            runOperation(set.id, () =>
               workoutRepository.updateActualSet(
                 currentUser.id,
                 set.id,
@@ -147,7 +145,7 @@ export default function ActualSetList({
             )
           }
           onComplete={() =>
-            runAction(() =>
+            runAction(set.id, () =>
               workoutRepository.completeActualSet(
                 currentUser.id,
                 set.id,
@@ -155,7 +153,7 @@ export default function ActualSetList({
             )
           }
           onSkip={() =>
-            runAction(() =>
+            runAction(set.id, () =>
               workoutRepository.skipActualSet(
                 currentUser.id,
                 set.id,
@@ -163,7 +161,7 @@ export default function ActualSetList({
             )
           }
           onReset={() =>
-            runAction(() =>
+            runAction(set.id, () =>
               workoutRepository.resetActualSetStatus(
                 currentUser.id,
                 set.id,
@@ -180,7 +178,7 @@ export default function ActualSetList({
               return;
             }
 
-            runAction(() =>
+            return runAction(set.id, () =>
               workoutRepository.removeActualSet(
                 currentUser.id,
                 set.id,
@@ -222,10 +220,11 @@ export default function ActualSetList({
         actualSets={actualSets}
         disabled={
           isDisabled ||
+          isBusy ||
           exercise.status === WorkoutExerciseStatus.SKIPPED
         }
         onAdd={input =>
-          runOperation(() =>
+          runOperation(exercise.id, () =>
             workoutRepository.addActualSet(
               currentUser.id,
               input,

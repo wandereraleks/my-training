@@ -1,4 +1,17 @@
+import { useEffect, useRef, useState } from 'react';
+
+import {
+  workoutSaveRegistry,
+} from '../workout-save-registry';
 import { Trash2 } from 'lucide-react';
+
+import {
+  ActualSetSaveContext,
+} from '../actual-set-save-context';
+
+import {
+  useActualSetSaveCoordinator,
+} from '../useActualSetSaveCoordinator';
 
 import type {
   ActualSet,
@@ -31,10 +44,10 @@ interface Props {
   onChange: (
     input: UpdateActualSetInput,
   ) => Promise<void>;
-  onComplete: () => void;
-  onSkip: () => void;
-  onReset: () => void;
-  onRemove: () => void;
+  onComplete: () => Promise<void>;
+  onSkip: () => Promise<void>;
+  onReset: () => Promise<void>;
+  onRemove: () => Promise<void> | void;
 }
 
 export default function ActualSetCard({
@@ -48,6 +61,152 @@ export default function ActualSetCard({
   onReset,
   onRemove,
 }: Props) {
+  const coordinator = useActualSetSaveCoordinator();
+
+  const statusOperationRef =
+    useRef<Promise<void> | null>(null);
+
+  useEffect(() => {
+    return workoutSaveRegistry.register(
+      set.workoutExerciseId,
+      set.id,
+      async () => {
+        const pending = statusOperationRef.current;
+
+        if (pending) {
+          await pending;
+        }
+
+        await coordinator.flushAll();
+      },
+    );
+  }, [
+    set.workoutExerciseId,
+    set.id,
+    coordinator,
+  ]);
+
+  const actionRef = useRef(false);
+
+  const observedStatusRef = useRef(set.status);
+
+  const [expectedStatus, setExpectedStatus] =
+    useState<ActualSetStatus | null>(null);
+
+  const isAwaitingConfirmation =
+    expectedStatus !== null &&
+    expectedStatus !== set.status;
+
+  useEffect(() => {
+    observedStatusRef.current = set.status;
+
+    if (expectedStatus === set.status) {
+      actionRef.current = false;
+    }
+  }, [set.status, expectedStatus]);
+
+  const [confirmationTimeout, setConfirmationTimeout] =
+    useState(false);
+
+  useEffect(() => {
+    if (!isAwaitingConfirmation) {
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      setConfirmationTimeout(true);
+    }, 10000);
+
+    return () => window.clearTimeout(timer);
+  }, [isAwaitingConfirmation, expectedStatus]);
+
+  async function recoverConfirmation() {
+    try {
+      await workoutSaveRegistry.flushAll();
+      window.location.reload();
+    } catch (error) {
+      setActionError(
+        error instanceof Error
+          ? error.message
+          : 'Не удалось сохранить изменения.',
+      );
+    }
+  }
+
+  const [isActing, setIsActing] = useState(false);
+  const [actionError, setActionError] = useState('');
+
+  function runStatusAction(
+    action: () => Promise<void> | void,
+    flush = true,
+    targetStatus?: ActualSetStatus,
+  ) {
+    if (disabled || actionRef.current) {
+      return;
+    }
+
+    const operation = executeStatusAction(
+      action,
+      flush,
+      targetStatus,
+    );
+
+    statusOperationRef.current = operation;
+
+    void operation.finally(() => {
+      if (statusOperationRef.current === operation) {
+        statusOperationRef.current = null;
+      }
+    }).catch(() => {
+      // Ошибка отображается в карточке подхода.
+    });
+  }
+
+  async function executeStatusAction(
+    action: () => Promise<void> | void,
+    flush: boolean,
+    targetStatus?: ActualSetStatus,
+  ) {
+    if (disabled || actionRef.current) {
+      return;
+    }
+
+    actionRef.current = true;
+    setExpectedStatus(null);
+    setConfirmationTimeout(false);
+    setIsActing(true);
+    setActionError('');
+
+    try {
+      if (flush) {
+        await coordinator.flushAll();
+      }
+
+      await action();
+
+      if (
+        targetStatus !== undefined &&
+        observedStatusRef.current !== targetStatus
+      ) {
+        setExpectedStatus(targetStatus);
+      } else {
+        actionRef.current = false;
+      }
+    } catch (error) {
+      actionRef.current = false;
+      setExpectedStatus(null);
+      setActionError(
+        error instanceof Error
+          ? error.message
+          : 'Не удалось выполнить операцию.',
+      );
+
+      throw error;
+    } finally {
+      setIsActing(false);
+    }
+  }
+
   const isExtra = set.plannedSetId === null;
 
   const isCompleted =
@@ -96,8 +255,10 @@ export default function ActualSetCard({
             type="button"
             className="actual-set-remove"
             aria-label="Удалить внеплановый подход"
-            disabled={disabled}
-            onClick={onRemove}
+            disabled={disabled || isActing || isAwaitingConfirmation}
+            onClick={() => {
+              void runStatusAction(onRemove);
+            }}
           >
             <Trash2 size={18} />
           </button>
@@ -135,21 +296,85 @@ export default function ActualSetCard({
           Фактический результат
         </span>
 
-        <ActualSetFields
-          set={set}
-          context={context}
-          disabled={disabled || isSkipped}
-          onChange={onChange}
-        />
+        <ActualSetSaveContext.Provider value={coordinator}>
+          <ActualSetFields
+            set={set}
+            context={context}
+            disabled={
+              disabled ||
+              isSkipped ||
+              isActing ||
+              isAwaitingConfirmation
+            }
+            onChange={onChange}
+          />
+        </ActualSetSaveContext.Provider>
       </div>
 
       <ActualSetActions
         status={set.status}
-        disabled={disabled}
-        onComplete={onComplete}
-        onSkip={onSkip}
-        onReset={onReset}
+        disabled={disabled || isActing || isAwaitingConfirmation}
+        onComplete={() => {
+          void runStatusAction(
+            onComplete,
+            true,
+            ActualSetStatus.COMPLETED,
+          );
+        }}
+        onSkip={() => {
+          void runStatusAction(
+            onSkip,
+            true,
+            ActualSetStatus.SKIPPED,
+          );
+        }}
+        onReset={() => {
+          void runStatusAction(
+            onReset,
+            !isSkipped,
+            ActualSetStatus.PENDING,
+          );
+        }}
       />
+
+      {(isActing || isAwaitingConfirmation) && (
+        <span
+          className="actual-set-saving"
+          role="status"
+        >
+          Сохранение подхода…
+        </span>
+      )}
+
+      {isAwaitingConfirmation &&
+        confirmationTimeout && (
+          <div
+            className="actual-set-error"
+            role="alert"
+          >
+            <p>
+              Подтверждение изменения статуса задерживается.
+            </p>
+
+            <button
+              type="button"
+              onClick={() => {
+                void recoverConfirmation();
+              }}
+            >
+              Перечитать данные
+            </button>
+          </div>
+        )}
+
+      {actionError && (
+        <div
+          className="actual-set-error"
+          role="alert"
+        >
+          {actionError}
+        </div>
+      )}
     </section>
   );
 }

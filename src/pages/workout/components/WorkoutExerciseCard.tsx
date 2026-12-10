@@ -1,3 +1,9 @@
+import { useRef, useState } from 'react';
+
+import {
+  workoutSaveRegistry,
+} from '../../../features/workout-actual-sets/workout-save-registry';
+
 import type { WorkoutBlock } from '../../../entities/workout/model';
 import type { WorkoutStatus } from '../../../entities/workout-types';
 import ActualSetList from '../../../features/workout-actual-sets/components/ActualSetList';
@@ -30,6 +36,7 @@ interface Props {
   block: WorkoutBlock;
   workoutStatus: WorkoutStatus;
   isExpanded: boolean;
+  isSwitching: boolean;
   onToggle: () => void;
 }
 
@@ -41,16 +48,63 @@ export function WorkoutExerciseCard({
   block,
   workoutStatus,
   isExpanded,
+  isSwitching,
   onToggle,
 }: Props) {
   const navigate = useNavigate();
   const location = useLocation();
+
+  const navigatingRef = useRef(false);
+
+  const [isNavigating, setIsNavigating] =
+    useState(false);
+
+  const [navigationError, setNavigationError] =
+    useState('');
 
   const {
     exercise,
     plannedSets,
     actualSets,
   } = item;
+
+  async function openTechnique() {
+    if (
+      navigatingRef.current ||
+      isSwitching
+    ) {
+      return;
+    }
+
+    navigatingRef.current = true;
+    setIsNavigating(true);
+    setNavigationError('');
+
+    try {
+      await workoutSaveRegistry.flushExercise(
+        exercise.id,
+      );
+
+      navigate(
+        getExerciseDetailsRoute(exercise.exerciseId),
+        {
+          state: {
+            returnToWorkout:
+              location.pathname + location.search,
+          },
+        },
+      );
+    } catch (error) {
+      setNavigationError(
+        error instanceof Error
+          ? error.message
+          : 'Не удалось сохранить упражнение.',
+      );
+    } finally {
+      navigatingRef.current = false;
+      setIsNavigating(false);
+    }
+  }
 
   const completedPlanIds = new Set(
     actualSets
@@ -77,6 +131,7 @@ export function WorkoutExerciseCard({
         type="button"
         className="workout-exercise-toggle"
         aria-expanded={isExpanded}
+        disabled={isSwitching || isNavigating}
         onClick={onToggle}
       >
         {isCompleted && (
@@ -107,22 +162,33 @@ export function WorkoutExerciseCard({
           <button
             type="button"
             className="workout-technique-button"
-            onClick={() =>
-              navigate(
-                getExerciseDetailsRoute(exercise.exerciseId),
-                {
-                  state: {
-                    returnToWorkout:
-                      location.pathname + location.search,
-                  },
-                },
-              )
-            }
+            disabled={isSwitching || isNavigating}
+            onClick={() => {
+              void openTechnique();
+            }}
           >
             <BookOpen size={20} />
             <span>Техника, фото и видео</span>
             <ChevronRight size={18} />
           </button>
+
+          {navigationError && (
+            <p
+              className="actual-set-error"
+              role="alert"
+            >
+              {navigationError}
+            </p>
+          )}
+
+          {isNavigating && (
+            <p
+              className="workout-muted"
+              role="status"
+            >
+              Сохранение упражнения…
+            </p>
+          )}
 
           {exercise.setupSnapshot && (
             <div className="workout-setup-summary">
@@ -183,7 +249,11 @@ export function WorkoutExerciseCard({
             <ActualSetList
               details={item}
               block={block}
-              disabled={workoutStatus !== 'IN_PROGRESS'}
+              disabled={
+                workoutStatus !== 'IN_PROGRESS' ||
+                isSwitching ||
+                isNavigating
+              }
             />
           ) : plannedSets.length === 0 ? (
             <p className="workout-muted">

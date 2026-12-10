@@ -1,3 +1,13 @@
+import {
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+
+import {
+  OperationQueue,
+} from '../operation-queue';
+
 import ActualNumberInput from './ActualNumberInput';
 
 interface Props {
@@ -13,13 +23,86 @@ export default function ActualDurationInput({
   disabled = false,
   onChange,
 }: Props) {
-  const minutes = value === null
-    ? null
-    : Math.floor(value / 60);
+  const queueRef = useRef(new OperationQueue());
 
-  const seconds = value === null
+  const committedRef = useRef(value);
+  const observedRef = useRef(value);
+
+  const awaitingConfirmationRef =
+    useRef(false);
+
+  const [localValue, setLocalValue] =
+    useState(value);
+
+  useEffect(() => {
+    observedRef.current = value;
+
+    if (queueRef.current.isPending) {
+      return;
+    }
+
+    if (
+      awaitingConfirmationRef.current &&
+      value !== committedRef.current
+    ) {
+      return;
+    }
+
+    awaitingConfirmationRef.current = false;
+    committedRef.current = value;
+    setLocalValue(value);
+  }, [value]);
+
+  const minutes = localValue === null
     ? null
-    : value % 60;
+    : Math.floor(localValue / 60);
+
+  const seconds = localValue === null
+    ? null
+    : localValue % 60;
+
+  function changePart(
+    part: 'minutes' | 'seconds',
+    next: number | null,
+  ): Promise<void> {
+    return queueRef.current.enqueue(
+      async () => {
+        const current = committedRef.current;
+
+        const currentMinutes =
+          Math.floor((current ?? 0) / 60);
+
+        const currentSeconds =
+          (current ?? 0) % 60;
+
+        const nextMinutes =
+          part === 'minutes'
+            ? next ?? 0
+            : currentMinutes;
+
+        const nextSeconds =
+          part === 'seconds'
+            ? next ?? 0
+            : currentSeconds;
+
+        const duration =
+          next === null &&
+          nextMinutes === 0 &&
+          nextSeconds === 0
+            ? null
+            : nextMinutes * 60 + nextSeconds;
+
+        await onChange(duration);
+
+        committedRef.current = duration;
+
+        awaitingConfirmationRef.current =
+          observedRef.current !== duration;
+
+        setLocalValue(duration);
+      },
+    );
+  }
 
   return (
     <div className="actual-duration-field">
@@ -34,17 +117,9 @@ export default function ActualDurationInput({
           min={0}
           integer
           disabled={disabled}
-          onChange={async next => {
-            if (next === null && !seconds) {
-              await onChange(null);
-              return;
-            }
-
-            await onChange(
-              (next ?? 0) * 60 +
-              (seconds ?? 0),
-            );
-          }}
+          onChange={next =>
+            changePart('minutes', next)
+          }
         />
 
         <ActualNumberInput
@@ -54,17 +129,9 @@ export default function ActualDurationInput({
           max={59}
           integer
           disabled={disabled}
-          onChange={async next => {
-            if (next === null && !minutes) {
-              await onChange(null);
-              return;
-            }
-
-            await onChange(
-              (minutes ?? 0) * 60 +
-              (next ?? 0),
-            );
-          }}
+          onChange={next =>
+            changePart('seconds', next)
+          }
         />
       </div>
     </div>

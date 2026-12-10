@@ -1,5 +1,8 @@
-import type { WorkoutStatus } from '../../../entities/workout-types';
-import { useState } from 'react';
+import type {
+  WorkoutStatus,
+} from '../../../entities/workout-types';
+
+import { useEffect, useRef, useState } from 'react';
 
 import type {
   UUID,
@@ -15,11 +18,21 @@ import {
 } from '../../../features/template-blocks/block.config';
 
 import {
+  workoutSaveRegistry,
+} from '../../../features/workout-actual-sets/workout-save-registry';
+
+import {
   WorkoutExerciseCard,
 } from './WorkoutExerciseCard';
 
 import StandaloneStretchingBlock from
   './StandaloneStretchingBlock';
+
+import {
+  canAutoCollapse,
+  getExerciseStatuses,
+  findNextExerciseId,
+} from '../auto-collapse';
 
 interface Props {
   workoutId: UUID;
@@ -34,6 +47,15 @@ export function WorkoutStructure({
 }: Props) {
   const storageKey =
     `my-training:expanded-exercise:${workoutId}`;
+
+  const switchingRef = useRef(false);
+
+  const [isSwitching, setIsSwitching] =
+    useState(false);
+
+  const [switchError, setSwitchError] =
+    useState('');
+
   const [expandedId, setExpandedId] =
     useState<UUID | null>(
       () => {
@@ -43,7 +65,8 @@ export function WorkoutStructure({
           )?.exercises[0]?.exercise.id ?? null;
 
         try {
-          const saved = sessionStorage.getItem(storageKey);
+          const saved =
+            sessionStorage.getItem(storageKey);
 
           if (saved === '') {
             return null;
@@ -67,20 +90,146 @@ export function WorkoutStructure({
       },
     );
 
-  function toggleExercise(id: UUID) {
-    const next = expandedId === id ? null : id;
+  const previousStatusesRef = useRef(
+    getExerciseStatuses(blocks),
+  );
 
-    setExpandedId(next);
+  useEffect(() => {
+    const previous = previousStatusesRef.current;
+    const current = getExerciseStatuses(blocks);
+
+    previousStatusesRef.current = current;
+
+    if (
+      workoutStatus !== 'IN_PROGRESS' ||
+      expandedId === null ||
+      switchingRef.current
+    ) {
+      return;
+    }
+
+    const previousStatus = previous.get(expandedId);
+    const currentStatus = current.get(expandedId);
+
+    if (
+      previousStatus === undefined ||
+      currentStatus === undefined ||
+      previousStatus === currentStatus ||
+      !canAutoCollapse(currentStatus)
+    ) {
+      return;
+    }
+
+    const completedExerciseId = expandedId;
+
+    async function autoAdvance() {
+      switchingRef.current = true;
+      setIsSwitching(true);
+      setSwitchError('');
+
+      try {
+        await workoutSaveRegistry.flushExercise(
+          completedExerciseId,
+        );
+
+        const next = findNextExerciseId(
+          blocks,
+          completedExerciseId,
+        );
+
+        setExpandedId(next);
+
+        try {
+          sessionStorage.setItem(
+            storageKey,
+            next ?? '',
+          );
+        } catch {
+          // Interface state is optional.
+        }
+      } catch (error) {
+        setSwitchError(
+          error instanceof Error
+            ? error.message
+            : 'Не удалось сохранить упражнение.',
+        );
+      } finally {
+        switchingRef.current = false;
+        setIsSwitching(false);
+      }
+    }
+
+    void autoAdvance();
+  }, [
+    blocks,
+    expandedId,
+    workoutStatus,
+    storageKey,
+  ]);
+
+  async function toggleExercise(
+    id: UUID,
+  ): Promise<void> {
+    if (switchingRef.current) {
+      return;
+    }
+
+    switchingRef.current = true;
+    setIsSwitching(true);
+    setSwitchError('');
+
+    const next =
+      expandedId === id ? null : id;
 
     try {
-      sessionStorage.setItem(storageKey, next ?? '');
-    } catch {
-      // Training remains available without sessionStorage.
+      if (expandedId !== null) {
+        await workoutSaveRegistry.flushExercise(
+          expandedId,
+        );
+      }
+
+      setExpandedId(next);
+
+      try {
+        sessionStorage.setItem(
+          storageKey,
+          next ?? '',
+        );
+      } catch {
+        // Interface state is optional.
+      }
+    } catch (error) {
+      setSwitchError(
+        error instanceof Error
+          ? error.message
+          : 'Не удалось сохранить упражнение.',
+      );
+    } finally {
+      switchingRef.current = false;
+      setIsSwitching(false);
     }
   }
 
   return (
     <div className="workout-structure">
+      {isSwitching && (
+        <p
+          className="workout-muted"
+          role="status"
+        >
+          Сохранение упражнения…
+        </p>
+      )}
+
+      {switchError && (
+        <p
+          className="actual-set-error"
+          role="alert"
+        >
+          {switchError}
+        </p>
+      )}
+
       {blocks.map((item, blockIndex) => (
         <section
           key={item.block.id}
@@ -119,9 +268,12 @@ export function WorkoutStructure({
               isExpanded={
                 expandedId === exercise.exercise.id
               }
-              onToggle={() =>
-                toggleExercise(exercise.exercise.id)
-              }
+              isSwitching={isSwitching}
+              onToggle={() => {
+                void toggleExercise(
+                  exercise.exercise.id,
+                );
+              }}
             />
           ))}
         </section>

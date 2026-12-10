@@ -1,3 +1,4 @@
+import { useRef, useState } from 'react';
 
 import {
   NavLink,
@@ -9,43 +10,86 @@ import {
 import { Settings } from 'lucide-react';
 
 import { ROUTES } from '../../shared/config/routes';
+
+import {
+  workoutSaveRegistry,
+} from '../../features/workout-actual-sets/workout-save-registry';
+
 import BottomNavigation from './BottomNavigation';
 
 export default function AppLayout() {
   const location = useLocation();
   const navigate = useNavigate();
 
+  const navigationRef = useRef(false);
+
+  const [isNavigating, setIsNavigating] =
+    useState(false);
+
+  const [navigationError, setNavigationError] =
+    useState('');
+
   const isSettingsOpen =
     location.pathname === ROUTES.SETTINGS;
+
+  async function navigateSafely(
+    action: () => void,
+  ): Promise<void> {
+    if (navigationRef.current) {
+      return;
+    }
+
+    navigationRef.current = true;
+    setIsNavigating(true);
+    setNavigationError('');
+
+    try {
+      await workoutSaveRegistry.flushAll();
+      action();
+    } catch (error) {
+      setNavigationError(
+        error instanceof Error
+          ? error.message
+          : 'Не удалось сохранить тренировку.',
+      );
+    } finally {
+      navigationRef.current = false;
+      setIsNavigating(false);
+    }
+  }
 
   function handleSettingsClick(
     event: React.MouseEvent<HTMLAnchorElement>,
   ) {
     event.preventDefault();
 
-    if (isSettingsOpen) {
-      if (location.state?.openedFromApp === true) {
-        navigate(-1);
-      } else {
-        navigate(ROUTES.CALENDAR, {
-          replace: true,
-        });
+    void navigateSafely(() => {
+      if (isSettingsOpen) {
+        if (location.state?.openedFromApp === true) {
+          navigate(-1);
+        } else {
+          navigate(ROUTES.CALENDAR, {
+            replace: true,
+          });
+        }
+
+        return;
       }
 
-      return;
-    }
-
-    navigate(ROUTES.SETTINGS, {
-      state: {
-        openedFromApp: true,
-      },
+      navigate(ROUTES.SETTINGS, {
+        state: {
+          openedFromApp: true,
+        },
+      });
     });
   }
 
   return (
     <div className="app-layout">
       <header className="app-header">
-        <span className="app-brand">My Training</span>
+        <span className="app-brand">
+          My Training
+        </span>
 
         <NavLink
           to={ROUTES.SETTINGS}
@@ -56,17 +100,38 @@ export default function AppLayout() {
               : 'Открыть настройки'
           }
           aria-expanded={isSettingsOpen}
+          aria-disabled={isNavigating}
           onClick={handleSettingsClick}
         >
           <Settings size={24} aria-hidden="true" />
         </NavLink>
       </header>
 
-      <main className="app-content">
+      {isNavigating && (
+        <p className="workout-muted" role="status">
+          Сохранение изменений…
+        </p>
+      )}
+
+      {navigationError && (
+        <p className="actual-set-error" role="alert">
+          {navigationError}
+        </p>
+      )}
+
+      <main
+        className="app-content"
+        inert={isNavigating}
+      >
         <Outlet />
       </main>
 
-      <BottomNavigation />
+      <BottomNavigation
+        disabled={isNavigating}
+        onNavigate={path => {
+          void navigateSafely(() => navigate(path));
+        }}
+      />
     </div>
   );
 }

@@ -12,6 +12,12 @@ import {
   distanceMToKm,
 } from '../../../entities/workout/cardio-calculation';
 
+import { useEffect, useId, useRef, useState } from 'react';
+
+import {
+  useActualSetSaveContext,
+} from '../actual-set-save-context';
+
 import ActualDistanceInput from './ActualDistanceInput';
 
 interface Props {
@@ -27,6 +33,29 @@ export default function CardioDistanceField({
   disabled = false,
   onChange,
 }: Props) {
+  const coordinator = useActualSetSaveContext();
+
+  const switchingRef = useRef(false);
+  const guardId = useId();
+  const modeErrorRef = useRef('');
+
+  useEffect(() => {
+    return coordinator?.registerGuard(
+      guardId,
+      async () => {
+        if (modeErrorRef.current) {
+          throw new Error(modeErrorRef.current);
+        }
+      },
+    );
+  }, [coordinator, guardId]);
+
+  const [isSwitching, setIsSwitching] =
+    useState(false);
+
+  const [modeError, setModeError] =
+    useState('');
+
   const mode = resolveDistanceMode(
     set.distanceMode,
     set.actualDistanceM,
@@ -36,16 +65,48 @@ export default function CardioDistanceField({
     set.actualDistanceM,
   );
 
-  function changeMode(next: DistanceMode) {
-    if (disabled || next === mode) {
+  async function changeMode(next: DistanceMode) {
+    if (
+      disabled ||
+      switchingRef.current ||
+      next === mode
+    ) {
       return;
     }
 
-    void onChange({
-      distanceMode: next,
-    }).catch(() => {
-      // Ошибка отображается в ActualSetList.
-    });
+    switchingRef.current = true;
+    setIsSwitching(true);
+    modeErrorRef.current = '';
+    setModeError('');
+
+    try {
+      const operation = async () => {
+        await coordinator?.flushFields();
+
+        await onChange({
+          distanceMode: next,
+        });
+      };
+
+      const pending = operation();
+
+      await (
+        coordinator
+          ? coordinator.trackOperation(pending)
+          : pending
+      );
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : 'Не удалось изменить режим дистанции.';
+
+      modeErrorRef.current = message;
+      setModeError(message);
+    } finally {
+      switchingRef.current = false;
+      setIsSwitching(false);
+    }
   }
 
   return (
@@ -62,9 +123,9 @@ export default function CardioDistanceField({
         <button
           type="button"
           aria-pressed={mode === DistanceMode.AUTO}
-          disabled={disabled}
+          disabled={disabled || isSwitching}
           onClick={() =>
-            changeMode(DistanceMode.AUTO)
+            void changeMode(DistanceMode.AUTO)
           }
         >
           Автоматически
@@ -73,14 +134,32 @@ export default function CardioDistanceField({
         <button
           type="button"
           aria-pressed={mode === DistanceMode.MANUAL}
-          disabled={disabled}
+          disabled={disabled || isSwitching}
           onClick={() =>
-            changeMode(DistanceMode.MANUAL)
+            void changeMode(DistanceMode.MANUAL)
           }
         >
           Вручную
         </button>
       </div>
+
+      {isSwitching && (
+        <span
+          className="actual-set-saving"
+          role="status"
+        >
+          Изменение режима…
+        </span>
+      )}
+
+      {modeError && (
+        <span
+          className="actual-set-error"
+          role="alert"
+        >
+          {modeError}
+        </span>
+      )}
 
       {mode === DistanceMode.AUTO ? (
         <div className="cardio-distance-result">
@@ -109,7 +188,7 @@ export default function CardioDistanceField({
         <>
           <ActualDistanceInput
             value={set.actualDistanceM}
-            disabled={disabled}
+            disabled={disabled || isSwitching}
             onChange={value =>
               onChange({
                 actualDistanceM: value,
