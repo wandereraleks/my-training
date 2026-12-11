@@ -1,3 +1,9 @@
+import {
+  useWorkoutFinishLocked,
+  beginWorkoutNavigation,
+  endWorkoutNavigation,
+} from '../../features/workout-actual-sets/workout-finish-lock';
+
 import { useRef, useState } from 'react';
 
 import {
@@ -22,6 +28,7 @@ export default function AppLayout() {
   const navigate = useNavigate();
 
   const navigationRef = useRef(false);
+  const finishLocked = useWorkoutFinishLocked();
 
   const [isNavigating, setIsNavigating] =
     useState(false);
@@ -35,7 +42,10 @@ export default function AppLayout() {
   async function navigateSafely(
     action: () => void,
   ): Promise<void> {
-    if (navigationRef.current) {
+    if (
+      navigationRef.current ||
+      !beginWorkoutNavigation()
+    ) {
       return;
     }
 
@@ -54,6 +64,7 @@ export default function AppLayout() {
       );
     } finally {
       navigationRef.current = false;
+      endWorkoutNavigation();
       setIsNavigating(false);
     }
   }
@@ -100,7 +111,7 @@ export default function AppLayout() {
               : 'Открыть настройки'
           }
           aria-expanded={isSettingsOpen}
-          aria-disabled={isNavigating}
+          aria-disabled={isNavigating || finishLocked}
           onClick={handleSettingsClick}
         >
           <Settings size={24} aria-hidden="true" />
@@ -127,7 +138,7 @@ export default function AppLayout() {
       </main>
 
       <BottomNavigation
-        disabled={isNavigating}
+        disabled={isNavigating || finishLocked}
         onNavigate={path => {
           void navigateSafely(() => navigate(path));
         }}

@@ -1,3 +1,11 @@
+import {
+  finishWorkout,
+} from './workout-finish';
+
+import type {
+  FinishWorkoutInput,
+} from '../../entities/workout/inputs';
+
 import type {
   AddWorkoutExerciseInput,
   ReplaceWorkoutExerciseInput,
@@ -231,6 +239,18 @@ export class WorkoutRepository {
     );
   }
 
+
+  async finish(
+    userId: UUID,
+    workoutId: UUID,
+    input: FinishWorkoutInput = {},
+  ): Promise<WorkoutDetails> {
+    return finishWorkout(
+      userId,
+      workoutId,
+      input,
+    );
+  }
 
   async start(
     userId: UUID,

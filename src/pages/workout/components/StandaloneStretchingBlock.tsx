@@ -1,3 +1,8 @@
+import {
+  beginStretchingOperation,
+  endStretchingOperation,
+} from '../../../features/workout-actual-sets/workout-finish-lock';
+
 import { useRef, useState } from 'react';
 
 import {
@@ -31,11 +36,13 @@ import './standalone-stretching.css';
 interface Props {
   block: WorkoutBlock;
   workoutStatus: WorkoutStatus;
+  disabled?: boolean;
 }
 
 export default function StandaloneStretchingBlock({
   block,
   workoutStatus,
+  disabled = false,
 }: Props) {
   const { currentUser } = useUser();
 
@@ -62,7 +69,12 @@ export default function StandaloneStretchingBlock({
   async function changeStatus(
     nextStatus: WorkoutBlockStatus,
   ) {
-    if (!isActive || busyRef.current) {
+    if (
+      !isActive ||
+      disabled ||
+      busyRef.current ||
+      !beginStretchingOperation()
+    ) {
       return;
     }
 
@@ -101,6 +113,7 @@ export default function StandaloneStretchingBlock({
       );
     } finally {
       busyRef.current = false;
+      endStretchingOperation();
       setIsBusy(false);
     }
   }
@@ -147,7 +160,7 @@ export default function StandaloneStretchingBlock({
             <button
               type="button"
               className="stretching-button"
-              disabled={isBusy}
+              disabled={isBusy || disabled}
               onClick={() =>
                 void changeStatus(
                   WorkoutBlockStatus.PENDING,
@@ -162,7 +175,7 @@ export default function StandaloneStretchingBlock({
               <button
                 type="button"
                 className="stretching-button stretching-primary"
-                disabled={isBusy}
+                disabled={isBusy || disabled}
                 onClick={() =>
                   void changeStatus(
                     WorkoutBlockStatus.COMPLETED,
@@ -176,7 +189,7 @@ export default function StandaloneStretchingBlock({
               <button
                 type="button"
                 className="stretching-button"
-                disabled={isBusy}
+                disabled={isBusy || disabled}
                 onClick={() =>
                   void changeStatus(
                     WorkoutBlockStatus.SKIPPED,

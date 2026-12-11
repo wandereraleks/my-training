@@ -1,4 +1,10 @@
 import {
+  isWorkoutFinishLocked,
+} from '../../../features/workout-actual-sets/workout-finish-lock';
+
+import { useLayoutEffect } from 'react';
+
+import {
   getLinkedPlannedSets,
 } from '../../../entities/workout/linked-planned-sets';
 
@@ -44,6 +50,10 @@ interface Props {
   workoutId: UUID;
   blocks: WorkoutBlockDetails[];
   workoutStatus: WorkoutStatus;
+  finishLocked?: boolean;
+  registerFinishGuard?: (
+    guard: (() => boolean) | null,
+  ) => void;
 }
 
 type RoundSelection = Record<string, number>;
@@ -81,7 +91,13 @@ function getProcessedStates(blocks: WorkoutBlockDetails[], selection: RoundSelec
   return result;
 }
 
-export function WorkoutStructure({ workoutId, blocks, workoutStatus }: Props) {
+export function WorkoutStructure({
+  workoutId,
+  blocks,
+  workoutStatus,
+  finishLocked = false,
+  registerFinishGuard,
+}: Props) {
   const storageKey = `my-training:expanded-exercise:${workoutId}`;
   const roundsStorageKey = `my-training:selected-rounds:${workoutId}`;
   const switchingRef = useRef(false);
@@ -104,6 +120,24 @@ export function WorkoutStructure({ workoutId, blocks, workoutStatus }: Props) {
     managementAction !== null;
   const [isSwitching, setIsSwitching] = useState(false);
   const [switchError, setSwitchError] = useState('');
+
+  useLayoutEffect(() => {
+    registerFinishGuard?.(() =>
+      !switchingRef.current &&
+      !managementRef.current &&
+      !management.isBusy &&
+      managementAction === null
+    );
+
+    return () => {
+      registerFinishGuard?.(null);
+    };
+  }, [
+    registerFinishGuard,
+    management.isBusy,
+    managementAction,
+  ]);
+
 
   const [selectedRounds, setSelectedRounds] = useState<RoundSelection>(() => {
     let saved: RoundSelection = {};
@@ -155,6 +189,7 @@ export function WorkoutStructure({ workoutId, blocks, workoutStatus }: Props) {
 
   async function switchSafely(action: () => void): Promise<void> {
     if (
+      isWorkoutFinishLocked() ||
       switchingRef.current ||
       managementRef.current
     ) return;
@@ -182,6 +217,7 @@ export function WorkoutStructure({ workoutId, blocks, workoutStatus }: Props) {
     operation: () => Promise<T>,
   ): Promise<T> {
     if (
+      isWorkoutFinishLocked() ||
       switchingRef.current ||
       managementRef.current ||
       latestRef.current.workoutStatus !== 'IN_PROGRESS'
@@ -230,6 +266,7 @@ export function WorkoutStructure({ workoutId, blocks, workoutStatus }: Props) {
     action: ExerciseManagementAction,
   ) {
     if (
+      isWorkoutFinishLocked() ||
       switchingRef.current ||
       managementRef.current ||
       managementAction !== null ||
@@ -440,6 +477,7 @@ export function WorkoutStructure({ workoutId, blocks, workoutStatus }: Props) {
     const previous = previousStatesRef.current;
 
     if (
+      isWorkoutFinishLocked() ||
       switchingRef.current ||
       managementRef.current
     ) return;
@@ -562,7 +600,10 @@ export function WorkoutStructure({ workoutId, blocks, workoutStatus }: Props) {
   });
 
   return (
-    <div className="workout-structure">
+    <div
+      className="workout-structure"
+      inert={finishLocked}
+    >
       {isManaging && (
         <p className="workout-muted" role="status">
           Сохранение изменений тренировки…
@@ -644,10 +685,11 @@ export function WorkoutStructure({ workoutId, blocks, workoutStatus }: Props) {
               item.exercises.length === 0 && (
                 <StandaloneStretchingBlock
                   block={item.block}
-                  workoutStatus={
-                    managementBlocked || isSwitching
-                      ? 'PLANNED'
-                      : workoutStatus
+                  workoutStatus={workoutStatus}
+                  disabled={
+                    managementBlocked ||
+                    isSwitching ||
+                    finishLocked
                   }
                 />
               )}
@@ -658,7 +700,7 @@ export function WorkoutStructure({ workoutId, blocks, workoutStatus }: Props) {
                 workoutStatus={workoutStatus}
                 roundNumber={getSelectedRound(item, selectedRounds)}
                 expandedId={expandedId}
-                isSwitching={isSwitching || managementBlocked}
+                isSwitching={isSwitching || managementBlocked || finishLocked}
                 getManagementActions={exerciseId =>
                   getManagementActions(item, exerciseId)
                 }
@@ -682,7 +724,7 @@ export function WorkoutStructure({ workoutId, blocks, workoutStatus }: Props) {
                   block={item.block}
                   workoutStatus={workoutStatus}
                   isExpanded={expandedId === exercise.exercise.id}
-                  isSwitching={isSwitching || managementBlocked}
+                  isSwitching={isSwitching || managementBlocked || finishLocked}
                   managementActions={
                     getManagementActions(
                       item,
@@ -698,7 +740,7 @@ export function WorkoutStructure({ workoutId, blocks, workoutStatus }: Props) {
               !isStandaloneStretching &&
               !action && (
                 <AddExerciseButton
-                  disabled={isSwitching || managementBlocked}
+                  disabled={isSwitching || managementBlocked || finishLocked}
                   onClick={() => openManagement({
                     type: 'ADD',
                     blockId: item.block.id,

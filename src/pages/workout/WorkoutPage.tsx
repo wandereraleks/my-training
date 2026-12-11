@@ -1,4 +1,27 @@
 import {
+  useCallback,
+  useRef,
+} from 'react';
+
+import type {
+  WorkoutDetails,
+} from '../../entities/workout/read-models';
+
+import {
+  acquireWorkoutFinishLock,
+  releaseWorkoutFinishLock,
+  isWorkoutFinishLocked,
+} from '../../features/workout-actual-sets/workout-finish-lock';
+
+import {
+  WorkoutFinishButton,
+} from './components/WorkoutFinishButton';
+
+import {
+  useWorkoutFinish,
+} from './hooks/useWorkoutFinish';
+
+import {
   useNavigate,
   useParams,
 } from 'react-router-dom';
@@ -116,7 +139,61 @@ export function WorkoutPage() {
     );
   }
 
+  return (
+    <WorkoutContent
+      key={details.workout.id}
+      userId={currentUser.id}
+      details={details}
+    />
+  );
+}
+
+interface WorkoutContentProps {
+  userId: string;
+  details: WorkoutDetails;
+}
+
+function WorkoutContent({
+  userId,
+  details,
+}: WorkoutContentProps) {
+  const navigate = useNavigate();
+
   const { workout, progress } = details;
+
+  const finishGuardRef =
+    useRef<(() => boolean) | null>(null);
+
+  const registerFinishGuard = useCallback(
+    (guard: (() => boolean) | null) => {
+      finishGuardRef.current = guard;
+    },
+    [],
+  );
+
+  const finish = useWorkoutFinish({
+    userId,
+    details,
+
+    acquireLock: () =>
+      finishGuardRef.current?.() === true &&
+      acquireWorkoutFinishLock(),
+
+    releaseLock: releaseWorkoutFinishLock,
+
+    onFinished: result => {
+      navigate(
+        `${ROUTES.WORKOUT}/${result.workout.id}`,
+        { replace: true },
+      );
+    },
+  });
+
+  function goToCalendar() {
+    if (isWorkoutFinishLocked()) return;
+
+    navigate(ROUTES.CALENDAR);
+  }
 
   return (
     <div className="workout-page">
@@ -125,6 +202,7 @@ export function WorkoutPage() {
           type="button"
           className="workout-back-button"
           aria-label="Вернуться в календарь"
+          disabled={finish.isLocked}
           onClick={goToCalendar}
         >
           <ArrowLeft size={22} />
@@ -195,7 +273,7 @@ export function WorkoutPage() {
       {workout.status === WorkoutStatus.PLANNED && (
         <WorkoutStartButton
           key={workout.id}
-          userId={currentUser.id}
+          userId={userId}
           workoutId={workout.id}
         />
       )}
@@ -218,12 +296,45 @@ export function WorkoutPage() {
         </div>
       )}
 
+      {workout.finishedAt && (
+        <div className="workout-finished-notice">
+          <strong>Результаты сохранены</strong>
+
+          <span className="workout-muted">
+            Завершение: {
+              new Date(workout.finishedAt)
+                .toLocaleString('ru-RU', {
+                  day: '2-digit',
+                  month: '2-digit',
+                  year: 'numeric',
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })
+            }
+          </span>
+        </div>
+      )}
+
       <WorkoutStructure
         key={workout.id}
         workoutId={workout.id}
         blocks={details.blocks}
         workoutStatus={workout.status}
+        finishLocked={finish.isLocked}
+        registerFinishGuard={registerFinishGuard}
       />
+
+      {workout.status === WorkoutStatus.IN_PROGRESS && (
+        <WorkoutFinishButton
+          isBusy={finish.isBusy}
+          disabled={false}
+          assessment={finish.assessment}
+          error={finish.error}
+          onFinish={() => void finish.requestFinish()}
+          onConfirm={() => void finish.confirmFinish()}
+          onCancel={finish.cancel}
+        />
+      )}
     </div>
   );
 }

@@ -1,3 +1,7 @@
+import type {
+  WorkoutFinishAssessment,
+} from './finish-policy';
+
 import type { DistanceMode } from './cardio-calculation';
 import type { UUID } from '../base';
 
@@ -66,6 +70,7 @@ export interface ReorderWorkoutExercisesInput {
 }
 
 export interface FinishWorkoutInput {
+  expectedAssessment?: WorkoutFinishAssessment;
   confirmPartial?: boolean;
 }
 
