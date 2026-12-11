@@ -1,6 +1,7 @@
 import {
   ActualSetStatus,
   WorkoutBlockStatus,
+  WorkoutExerciseStatus,
 } from '../../entities/workout/types';
 
 import {
@@ -23,9 +24,14 @@ export function calculateWorkoutProgress(
     ({ plannedSets }) => plannedSets,
   );
 
-  const actualSets = exercises.flatMap(
-    ({ actualSets }) => actualSets,
-  );
+  const actualSets = exercises
+    .filter(
+      ({ exercise }) =>
+        exercise.status !== WorkoutExerciseStatus.REPLACED,
+    )
+    .flatMap(
+      ({ actualSets }) => actualSets,
+    );
 
   const plannedSetIds = new Set(
     plannedSets.map(({ id }) => id),

@@ -1,3 +1,11 @@
+import {
+  getLinkedPlannedSets,
+} from '../../../entities/workout/linked-planned-sets';
+
+import type {
+  ExerciseManagementActions,
+} from '../../../features/workout-exercise-management/types';
+
 import type {
   WorkoutBlockDetails,
 } from '../../../entities/workout/read-models';
@@ -37,6 +45,9 @@ interface Props {
   isSwitching: boolean;
   onSelectRound: (round: number) => void;
   onToggleExercise: (id: UUID) => void;
+  getManagementActions?: (
+    exerciseId: UUID,
+  ) => ExerciseManagementActions | undefined;
 }
 
 export default function RoundBlock({
@@ -47,6 +58,7 @@ export default function RoundBlock({
   isSwitching,
   onSelectRound,
   onToggleExercise,
+  getManagementActions,
 }: Props) {
   const rounds = calculateBlockRoundsProgress(item);
 
@@ -158,6 +170,12 @@ export default function RoundBlock({
           <WorkoutExerciseCard
             key={`${exercise.exercise.id}:${roundNumber}`}
             item={exercise}
+            linkedPlannedSets={
+              getLinkedPlannedSets(
+                exercise,
+                item.exercises,
+              )
+            }
             index={index}
             blockType={item.block.blockType}
             rounds={item.block.rounds}
@@ -168,6 +186,9 @@ export default function RoundBlock({
               expandedId === exercise.exercise.id
             }
             isSwitching={isSwitching}
+            managementActions={
+              getManagementActions?.(exercise.exercise.id)
+            }
             onToggle={() =>
               onToggleExercise(exercise.exercise.id)
             }

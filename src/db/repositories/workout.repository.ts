@@ -1,3 +1,17 @@
+import type {
+  AddWorkoutExerciseInput,
+  ReplaceWorkoutExerciseInput,
+  ReorderWorkoutExercisesInput,
+} from '../../entities/workout/inputs';
+
+import {
+  addWorkoutExercise,
+  replaceWorkoutExercise,
+  excludeWorkoutExercise,
+  removeManualWorkoutExercise,
+  reorderWorkoutExercises,
+} from './workout-exercise-management';
+
 import {
   setWorkoutBlockStatus,
 } from './workout-block-status';
@@ -76,6 +90,49 @@ export interface WorkoutListOptions {
 }
 
 export class WorkoutRepository {
+
+  async addExercise(
+    userId: UUID,
+    input: AddWorkoutExerciseInput,
+  ) {
+    return addWorkoutExercise(userId, input);
+  }
+
+  async replaceExercise(
+    userId: UUID,
+    input: ReplaceWorkoutExerciseInput,
+  ) {
+    return replaceWorkoutExercise(userId, input);
+  }
+
+  async excludeExercise(
+    userId: UUID,
+    workoutExerciseId: UUID,
+  ) {
+    return excludeWorkoutExercise(
+      userId,
+      workoutExerciseId,
+    );
+  }
+
+  async removeManualExercise(
+    userId: UUID,
+    workoutExerciseId: UUID,
+  ) {
+    return removeManualWorkoutExercise(
+      userId,
+      workoutExerciseId,
+    );
+  }
+
+  async reorderExercises(
+    userId: UUID,
+    input: ReorderWorkoutExercisesInput,
+  ) {
+    return reorderWorkoutExercises(userId, input);
+  }
+
+
   async completeBlock(
     userId: UUID,
     blockId: UUID,

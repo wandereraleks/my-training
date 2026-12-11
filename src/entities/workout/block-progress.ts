@@ -68,9 +68,15 @@ function calculateProgress(
       set.roundNumber === roundNumber,
   );
 
-  const actualSets = exercises.flatMap(
-    item => item.actualSets,
-  ).filter(
+  const actualSets = exercises
+    .filter(
+      item =>
+        item.exercise.status !==
+          WorkoutExerciseStatus.REPLACED,
+    )
+    .flatMap(
+      item => item.actualSets,
+    ).filter(
     set =>
       roundNumber === undefined ||
       set.roundNumber === roundNumber,

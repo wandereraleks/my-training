@@ -1,3 +1,31 @@
+import {
+  getLinkedPlannedSets,
+} from '../../../entities/workout/linked-planned-sets';
+
+import {
+  useWorkoutExerciseManagement,
+} from '../../../features/workout-exercise-management/hooks/useWorkoutExerciseManagement';
+
+import {
+  useTemplateExerciseLibrary,
+} from '../../../features/template-exercises/hooks/useTemplateExerciseLibrary';
+
+import type {
+  ExerciseManagementAction,
+  ExerciseManagementActions,
+} from '../../../features/workout-exercise-management/types';
+
+import WorkoutExercisePicker from
+  '../../../features/workout-exercise-management/components/WorkoutExercisePicker';
+
+import ExerciseActionDialog from
+  '../../../features/workout-exercise-management/components/ExerciseActionDialog';
+
+import AddExerciseButton from
+  '../../../features/workout-exercise-management/components/AddExerciseButton';
+
+import '../../../features/workout-exercise-management/workout-exercise-management.css';
+
 import { useEffect, useRef, useState } from 'react';
 import type { WorkoutStatus } from '../../../entities/workout-types';
 import type { UUID } from '../../../entities/base';
@@ -57,6 +85,23 @@ export function WorkoutStructure({ workoutId, blocks, workoutStatus }: Props) {
   const storageKey = `my-training:expanded-exercise:${workoutId}`;
   const roundsStorageKey = `my-training:selected-rounds:${workoutId}`;
   const switchingRef = useRef(false);
+
+  const managementRef = useRef(false);
+
+  const management = useWorkoutExerciseManagement();
+  const library = useTemplateExerciseLibrary();
+
+  const [managementAction, setManagementAction] =
+    useState<ExerciseManagementAction | null>(null);
+
+  const [isManaging, setIsManaging] = useState(false);
+
+  const [managementError, setManagementError] =
+    useState('');
+
+  const managementBlocked =
+    isManaging || management.isBusy ||
+    managementAction !== null;
   const [isSwitching, setIsSwitching] = useState(false);
   const [switchError, setSwitchError] = useState('');
 
@@ -109,7 +154,10 @@ export function WorkoutStructure({ workoutId, blocks, workoutStatus }: Props) {
   }
 
   async function switchSafely(action: () => void): Promise<void> {
-    if (switchingRef.current) return;
+    if (
+      switchingRef.current ||
+      managementRef.current
+    ) return;
     switchingRef.current = true;
     setIsSwitching(true);
     setSwitchError('');
@@ -127,6 +175,245 @@ export function WorkoutStructure({ workoutId, blocks, workoutStatus }: Props) {
       switchingRef.current = false;
       setIsSwitching(false);
     }
+  }
+
+
+  async function runManagement<T>(
+    operation: () => Promise<T>,
+  ): Promise<T> {
+    if (
+      switchingRef.current ||
+      managementRef.current ||
+      latestRef.current.workoutStatus !== 'IN_PROGRESS'
+    ) {
+      throw new Error(
+        'Изменение тренировки сейчас недоступно.',
+      );
+    }
+
+    managementRef.current = true;
+    setIsManaging(true);
+    setManagementError('');
+
+    try {
+      await workoutSaveRegistry.flushAll();
+
+      for (const block of latestRef.current.blocks) {
+        for (const item of block.exercises) {
+          await actualSetOperationQueue.drain(
+            item.exercise.id,
+          );
+
+          for (const set of item.actualSets) {
+            await actualSetOperationQueue.drain(set.id);
+          }
+        }
+      }
+
+      await workoutSaveRegistry.flushAll();
+
+      return await operation();
+    } catch (error) {
+      setManagementError(
+        error instanceof Error
+          ? error.message
+          : 'Не удалось изменить тренировку.',
+      );
+      throw error;
+    } finally {
+      managementRef.current = false;
+      setIsManaging(false);
+    }
+  }
+
+  function openManagement(
+    action: ExerciseManagementAction,
+  ) {
+    if (
+      switchingRef.current ||
+      managementRef.current ||
+      managementAction !== null ||
+      latestRef.current.workoutStatus !== 'IN_PROGRESS'
+    ) return;
+
+    management.clearError();
+    setManagementError('');
+    setManagementAction(action);
+  }
+
+  function closeManagement() {
+    if (managementRef.current) return;
+
+    setManagementAction(null);
+    setManagementError('');
+    management.clearError();
+  }
+
+  async function confirmSelection(
+    exerciseId: UUID,
+    setupId: UUID | null,
+  ) {
+    const action = managementAction;
+
+    if (
+      !action ||
+      (action.type !== 'ADD' &&
+        action.type !== 'REPLACE')
+    ) return;
+
+    await runManagement(async () => {
+      const created = action.type === 'ADD'
+        ? await management.addExercise({
+            workoutBlockId: action.blockId,
+            exerciseId,
+            setupId,
+            roundNumber: action.roundNumber,
+          })
+        : await management.replaceExercise({
+            workoutExerciseId: action.exerciseId,
+            replacementExerciseId: exerciseId,
+            setupId,
+          });
+
+      saveExpanded(created.id);
+      setManagementAction(null);
+    });
+  }
+
+  async function confirmRemoval() {
+    const action = managementAction;
+
+    if (
+      !action ||
+      (action.type !== 'EXCLUDE' &&
+        action.type !== 'REMOVE')
+    ) return;
+
+    try {
+      await runManagement(async () => {
+        if (action.type === 'EXCLUDE') {
+          await management.excludeExercise(
+            action.exerciseId,
+          );
+        } else {
+          await management.removeExercise(
+            action.exerciseId,
+          );
+        }
+
+        if (
+          latestRef.current.expandedId ===
+          action.exerciseId
+        ) {
+          saveExpanded(null);
+        }
+
+        setManagementAction(null);
+      });
+    } catch {
+      // The error is displayed by the confirmation dialog.
+    }
+  }
+
+  function getActiveExercises(
+    item: WorkoutBlockDetails,
+  ) {
+    return item.exercises.filter(
+      entry =>
+        entry.exercise.status !== 'EXCLUDED' &&
+        entry.exercise.status !== 'REPLACED',
+    );
+  }
+
+  async function moveExercise(
+    blockId: UUID,
+    exerciseId: UUID,
+    direction: -1 | 1,
+  ) {
+    try {
+      await runManagement(async () => {
+        const item = latestRef.current.blocks.find(
+          entry => entry.block.id === blockId,
+        );
+
+        if (!item) {
+          throw new Error('Блок не найден.');
+        }
+
+        const active = getActiveExercises(item);
+        const index = active.findIndex(
+          entry => entry.exercise.id === exerciseId,
+        );
+
+        const target = active[index + direction];
+
+        if (index < 0 || !target) return;
+
+        const ids = item.exercises.map(
+          entry => entry.exercise.id,
+        );
+
+        const from = ids.indexOf(exerciseId);
+        const to = ids.indexOf(target.exercise.id);
+
+        [ids[from], ids[to]] = [ids[to], ids[from]];
+
+        await management.reorderExercises({
+          workoutBlockId: blockId,
+          workoutExerciseIds: ids,
+        });
+      });
+    } catch {
+      // The error is displayed above the workout structure.
+    }
+  }
+
+  function getManagementActions(
+    item: WorkoutBlockDetails,
+    exerciseId: UUID,
+  ): ExerciseManagementActions | undefined {
+    if (workoutStatus !== 'IN_PROGRESS') {
+      return undefined;
+    }
+
+    const active = getActiveExercises(item);
+
+    const index = active.findIndex(
+      entry => entry.exercise.id === exerciseId,
+    );
+
+    if (index < 0) return undefined;
+
+    const blockId = item.block.id;
+
+    return {
+      canMoveUp: index > 0,
+      canMoveDown: index < active.length - 1,
+
+      onReplace: () => openManagement({
+        type: 'REPLACE',
+        blockId,
+        exerciseId,
+      }),
+
+      onExclude: () => openManagement({
+        type: 'EXCLUDE',
+        blockId,
+        exerciseId,
+      }),
+
+      onRemove: () => openManagement({
+        type: 'REMOVE',
+        blockId,
+        exerciseId,
+      }),
+
+      onMoveUp: () =>
+        void moveExercise(blockId, exerciseId, -1),
+
+      onMoveDown: () =>
+        void moveExercise(blockId, exerciseId, 1),
+    };
   }
 
   function toggleExercise(id: UUID) {
@@ -152,10 +439,17 @@ export function WorkoutStructure({ workoutId, blocks, workoutStatus }: Props) {
     const current = getProcessedStates(blocks, selectedRounds);
     const previous = previousStatesRef.current;
 
-    if (switchingRef.current) return;
+    if (
+      switchingRef.current ||
+      managementRef.current
+    ) return;
     previousStatesRef.current = current;
 
-    if (workoutStatus !== 'IN_PROGRESS' || expandedId === null) return;
+    if (
+      managementBlocked ||
+      workoutStatus !== 'IN_PROGRESS' ||
+      expandedId === null
+    ) return;
 
     const blockIndex = blocks.findIndex(item =>
       item.exercises.some(exercise => exercise.exercise.id === expandedId)
@@ -269,6 +563,18 @@ export function WorkoutStructure({ workoutId, blocks, workoutStatus }: Props) {
 
   return (
     <div className="workout-structure">
+      {isManaging && (
+        <p className="workout-muted" role="status">
+          Сохранение изменений тренировки…
+        </p>
+      )}
+
+      {managementError && !managementAction && (
+        <p className="actual-set-error" role="alert">
+          {managementError}
+        </p>
+      )}
+
       {isSwitching && (
         <p className="workout-muted" role="status">
           Сохранение изменений…
@@ -284,6 +590,20 @@ export function WorkoutStructure({ workoutId, blocks, workoutStatus }: Props) {
       {blocks.map((item, blockIndex) => {
         const progress = calculateBlockProgress(item);
         const roundMode = isRoundMode(item);
+
+        const action = managementAction?.blockId === item.block.id
+          ? managementAction
+          : null;
+
+        const source = action && action.type !== 'ADD'
+          ? item.exercises.find(
+              entry => entry.exercise.id === action.exerciseId,
+            )?.exercise
+          : undefined;
+
+        const isStandaloneStretching =
+          item.block.blockType === 'STRETCHING' &&
+          item.block.status !== null;
 
         return (
           <section key={item.block.id} className="workout-block">
@@ -324,7 +644,11 @@ export function WorkoutStructure({ workoutId, blocks, workoutStatus }: Props) {
               item.exercises.length === 0 && (
                 <StandaloneStretchingBlock
                   block={item.block}
-                  workoutStatus={workoutStatus}
+                  workoutStatus={
+                    managementBlocked || isSwitching
+                      ? 'PLANNED'
+                      : workoutStatus
+                  }
                 />
               )}
 
@@ -334,7 +658,10 @@ export function WorkoutStructure({ workoutId, blocks, workoutStatus }: Props) {
                 workoutStatus={workoutStatus}
                 roundNumber={getSelectedRound(item, selectedRounds)}
                 expandedId={expandedId}
-                isSwitching={isSwitching}
+                isSwitching={isSwitching || managementBlocked}
+                getManagementActions={exerciseId =>
+                  getManagementActions(item, exerciseId)
+                }
                 onSelectRound={round => selectRound(item.block.id, round)}
                 onToggleExercise={toggleExercise}
               />
@@ -343,16 +670,86 @@ export function WorkoutStructure({ workoutId, blocks, workoutStatus }: Props) {
                 <WorkoutExerciseCard
                   key={exercise.exercise.id}
                   item={exercise}
+                  linkedPlannedSets={
+                    getLinkedPlannedSets(
+                      exercise,
+                      item.exercises,
+                    )
+                  }
                   index={index}
                   blockType={item.block.blockType}
                   rounds={item.block.rounds}
                   block={item.block}
                   workoutStatus={workoutStatus}
                   isExpanded={expandedId === exercise.exercise.id}
-                  isSwitching={isSwitching}
+                  isSwitching={isSwitching || managementBlocked}
+                  managementActions={
+                    getManagementActions(
+                      item,
+                      exercise.exercise.id,
+                    )
+                  }
                   onToggle={() => toggleExercise(exercise.exercise.id)}
                 />
               ))
+            )}
+
+            {workoutStatus === 'IN_PROGRESS' &&
+              !isStandaloneStretching &&
+              !action && (
+                <AddExerciseButton
+                  disabled={isSwitching || managementBlocked}
+                  onClick={() => openManagement({
+                    type: 'ADD',
+                    blockId: item.block.id,
+                    roundNumber: roundMode
+                      ? getSelectedRound(item, selectedRounds)
+                      : isRoundBlock(item.block.blockType)
+                        ? 1
+                        : null,
+                  })}
+                />
+              )}
+
+            {action &&
+              (action.type === 'ADD' ||
+                (action.type === 'REPLACE' && source)) && (
+                <WorkoutExercisePicker
+                  key={action.type === 'ADD'
+                    ? `add:${item.block.id}`
+                    : `replace:${source?.id}`}
+                  items={library.items}
+                  blockType={item.block.blockType}
+                  source={source}
+                  isLoading={library.isLoading}
+                  error={library.error}
+                  disabled={isManaging || management.isBusy}
+                  onConfirm={confirmSelection}
+                  onCancel={closeManagement}
+                />
+              )}
+
+            {action && source &&
+              (action.type === 'EXCLUDE' ||
+                action.type === 'REMOVE') && (
+                <ExerciseActionDialog
+                  exerciseName={source.exerciseSnapshot.name}
+                  action={action.type}
+                  disabled={isManaging || management.isBusy}
+                  error={managementError}
+                  onConfirm={() => void confirmRemoval()}
+                  onCancel={closeManagement}
+                />
+              )}
+
+            {action && action.type !== 'ADD' && !source && (
+              <button
+                type="button"
+                className="workout-management-secondary"
+                onClick={closeManagement}
+              >
+                Закрыть: упражнение недоступно
+              </button>
             )}
           </section>
         );

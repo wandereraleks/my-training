@@ -51,6 +51,7 @@ export interface AddWorkoutExerciseInput {
   workoutBlockId: UUID;
   exerciseId: UUID;
   setupId: UUID | null;
+  roundNumber?: number | null;
 }
 
 export interface ReplaceWorkoutExerciseInput {

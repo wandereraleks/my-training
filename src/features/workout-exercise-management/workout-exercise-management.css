@@ -1,0 +1,157 @@
+.workout-exercise-selection {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.workout-exercise-selection h3,
+.workout-exercise-selection p {
+  margin: 0;
+}
+
+.workout-management-primary,
+.workout-management-secondary,
+.workout-management-danger {
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 9px;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.workout-management-primary {
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  color: #fff;
+}
+
+.workout-management-secondary {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+
+.workout-management-danger {
+  background: var(--danger);
+  border: 1px solid var(--danger);
+  color: #fff;
+}
+
+.workout-exercise-actions {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.workout-management-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+}
+
+.workout-exercise-actions-list {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 20;
+  width: 230px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 15%);
+}
+
+.workout-exercise-actions-list button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+}
+
+.workout-exercise-actions-list .is-danger {
+  color: var(--danger);
+}
+
+.workout-exercise-actions-list button:disabled,
+.workout-exercise-selection button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.workout-exercise-header-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.workout-exercise-header-row > .workout-exercise-toggle {
+  flex: 1;
+  min-width: 0;
+}
+
+.workout-add-exercise-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--accent);
+  font: inherit;
+}
+
+.workout-exercise-card.is-inactive {
+  border-style: dashed;
+}
+
+.workout-exercise-card.is-inactive
+.workout-exercise-heading strong {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
+.workout-add-exercise-button:disabled,
+.workout-management-icon:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.workout-exercise-selection select {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.workout-block > .workout-add-exercise-button,
+.workout-block > .workout-exercise-selection,
+.workout-block > .template-exercise-picker {
+  margin-top: 12px;
+}

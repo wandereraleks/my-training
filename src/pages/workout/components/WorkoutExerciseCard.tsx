@@ -1,3 +1,14 @@
+import type {
+  PlannedSet,
+} from '../../../entities/workout/model';
+
+import ExerciseActionsMenu from
+  '../../../features/workout-exercise-management/components/ExerciseActionsMenu';
+
+import type {
+  ExerciseManagementActions,
+} from '../../../features/workout-exercise-management/types';
+
 import { useRef, useState } from 'react';
 
 import {
@@ -30,6 +41,7 @@ import PlannedSetSummary from '../../../features/template-sets/components/Planne
 
 interface Props {
   item: WorkoutExerciseDetails;
+  linkedPlannedSets?: PlannedSet[];
   roundNumber?: number;
   index: number;
   blockType: BlockType;
@@ -39,10 +51,12 @@ interface Props {
   isExpanded: boolean;
   isSwitching: boolean;
   onToggle: () => void;
+  managementActions?: ExerciseManagementActions;
 }
 
 export function WorkoutExerciseCard({
   item,
+  linkedPlannedSets,
   roundNumber,
   index,
   blockType,
@@ -52,6 +66,7 @@ export function WorkoutExerciseCard({
   isExpanded,
   isSwitching,
   onToggle,
+  managementActions,
 }: Props) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -66,9 +81,16 @@ export function WorkoutExerciseCard({
 
   const { exercise } = item;
 
+  const isInactive =
+    exercise.status === 'EXCLUDED' ||
+    exercise.status === 'REPLACED';
+
+  const allPlannedSets =
+    linkedPlannedSets ?? item.plannedSets;
+
   const plannedSets = roundNumber === undefined
-    ? item.plannedSets
-    : item.plannedSets.filter(
+    ? allPlannedSets
+    : allPlannedSets.filter(
         set => set.roundNumber === roundNumber,
       );
 
@@ -126,17 +148,32 @@ export function WorkoutExerciseCard({
     set => completedPlanIds.has(set.id),
   ).length;
 
+  const completedActualCount = actualSets.filter(
+    set => set.status === 'COMPLETED',
+  ).length;
+
+  const displayTotal = plannedSets.length > 0
+    ? plannedSets.length
+    : actualSets.length;
+
+  const displayCompleted = plannedSets.length > 0
+    ? completedCount
+    : completedActualCount;
+
   const isCompleted =
-    plannedSets.length > 0 &&
-    completedCount === plannedSets.length;
+    !isInactive &&
+    displayTotal > 0 &&
+    displayCompleted === displayTotal;
 
   return (
     <article
       className={[
         'workout-exercise-card',
         isExpanded ? 'expanded' : '',
+        isInactive ? 'is-inactive' : '',
       ].filter(Boolean).join(' ')}
     >
+      <div className="workout-exercise-header-row">
       <button
         type="button"
         className="workout-exercise-toggle"
@@ -157,8 +194,17 @@ export function WorkoutExerciseCard({
           </strong>
 
           <span className="workout-muted">
-            {completedCount} из {plannedSets.length}
-            {' подходов'}
+            {exercise.status === 'EXCLUDED'
+              ? 'Исключено'
+              : exercise.status === 'REPLACED'
+                ? 'Заменено'
+                : `${displayCompleted} из ${displayTotal} подходов`}
+
+            {!isInactive && exercise.origin === 'MANUAL'
+              && ' · Вне плана'}
+
+            {!isInactive && exercise.origin === 'REPLACEMENT'
+              && ' · Замена'}
           </span>
         </span>
 
@@ -166,6 +212,17 @@ export function WorkoutExerciseCard({
           ? <ChevronUp size={20} />
           : <ChevronDown size={20} />}
       </button>
+
+      {workoutStatus === 'IN_PROGRESS' &&
+        managementActions &&
+        !isInactive && (
+          <ExerciseActionsMenu
+            item={item}
+            disabled={isSwitching || isNavigating}
+            {...managementActions}
+          />
+        )}
+      </div>
 
       {isExpanded && (
         <div className="workout-exercise-content">
@@ -257,14 +314,23 @@ export function WorkoutExerciseCard({
             </h3>
           )}
 
+          {exercise.origin === 'REPLACEMENT' && (
+            <p className="workout-muted">
+              Плановые значения относятся к исходному
+              упражнению и приведены для справки.
+            </p>
+          )}
+
           {workoutStatus !== 'PLANNED' ? (
             <ActualSetList
               key={roundNumber ?? 'all'}
               details={item}
+              linkedPlannedSets={allPlannedSets}
               roundNumber={roundNumber}
               block={block}
               disabled={
                 workoutStatus !== 'IN_PROGRESS' ||
+                isInactive ||
                 isSwitching ||
                 isNavigating
               }

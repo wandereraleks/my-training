@@ -39,6 +39,7 @@ import ActualSetPairCard from './ActualSetPairCard';
 
 import type {
   ActualSet,
+  PlannedSet,
 } from '../../../entities/workout/model';
 
 import {
@@ -50,6 +51,7 @@ import '../workout-actual-sets.css';
 
 interface Props {
   details: WorkoutExerciseDetails;
+  linkedPlannedSets?: PlannedSet[];
   roundNumber?: number;
   block: WorkoutBlock;
   disabled?: boolean;
@@ -57,6 +59,7 @@ interface Props {
 
 export default function ActualSetList({
   details,
+  linkedPlannedSets,
   roundNumber,
   block,
   disabled = false,
@@ -70,9 +73,12 @@ export default function ActualSetList({
 
   const { exercise } = details;
 
+  const allPlannedSets =
+    linkedPlannedSets ?? details.plannedSets;
+
   const plannedSets = roundNumber === undefined
-    ? details.plannedSets
-    : details.plannedSets.filter(
+    ? allPlannedSets
+    : allPlannedSets.filter(
         set => set.roundNumber === roundNumber,
       );
 
