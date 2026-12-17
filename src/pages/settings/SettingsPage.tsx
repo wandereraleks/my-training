@@ -1,3 +1,6 @@
+import CatalogImportCard from
+  '../../features/exercise-catalog-import/components/CatalogImportCard';
+
 
 import { UserRound, Database } from 'lucide-react';
 
@@ -61,6 +64,10 @@ export default function SettingsPage() {
           <strong>Недоступна</strong>
         </div>
       </section>
+
+      <CatalogImportCard
+        userId={currentUser.id}
+      />
 
       <section className="settings-card">
         <h2>Статистика хранилища</h2>
