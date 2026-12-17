@@ -1,3 +1,5 @@
+import { useRef, useState } from 'react';
+
 import { useTemplateNavigation } from './hooks/useTemplateNavigation';
 
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -12,6 +14,7 @@ import {
   AlertCircle,
   LoaderCircle,
   Archive,
+  ArchiveRestore,
 } from 'lucide-react';
 
 import { useUser } from '../../app/providers/useUser';
@@ -27,6 +30,10 @@ import {
 import TemplateStructure from
   '../../features/template-management/components/TemplateStructure';
 
+import {
+  workoutTemplateRepository,
+} from '../../db/repositories/workout-template.repository';
+
 import { WORKOUT_TYPE_LABELS } from './types';
 
 import './templates.css';
@@ -36,6 +43,14 @@ export default function TemplateDetailsPage() {
   const { currentUser } = useUser();
   const { templateId } = useParams<{ templateId: string }>();
   const { goToList, goToEdit } = useTemplateNavigation();
+
+  const archiveBusyRef = useRef(false);
+
+  const [isArchiveBusy, setIsArchiveBusy] =
+    useState(false);
+
+  const [archiveError, setArchiveError] =
+    useState('');
 
   const result = useLiveQuery(
     async () => {
@@ -103,6 +118,49 @@ export default function TemplateDetailsPage() {
   const details = result.details;
   const { template, version, blocks } = details;
 
+  async function toggleArchive() {
+    if (archiveBusyRef.current) return;
+
+    const nextArchived = !template.isArchived;
+
+    if (
+      nextArchived &&
+      !window.confirm(
+        `Архивировать шаблон «${version.name}»? ` +
+        'История тренировок будет сохранена.',
+      )
+    ) {
+      return;
+    }
+
+    archiveBusyRef.current = true;
+    setIsArchiveBusy(true);
+    setArchiveError('');
+
+    try {
+      if (nextArchived) {
+        await workoutTemplateRepository.archive(
+          currentUser.id,
+          template.id,
+        );
+      } else {
+        await workoutTemplateRepository.restore(
+          currentUser.id,
+          template.id,
+        );
+      }
+    } catch (error) {
+      setArchiveError(
+        error instanceof Error
+          ? error.message
+          : 'Не удалось изменить статус шаблона.',
+      );
+    } finally {
+      archiveBusyRef.current = false;
+      setIsArchiveBusy(false);
+    }
+  }
+
   const exerciseCount = blocks.reduce(
     (count, block) => count + block.exercises.length,
     0,
@@ -125,6 +183,7 @@ export default function TemplateDetailsPage() {
           type="button"
           className="template-icon-button"
           aria-label="Назад"
+          disabled={isArchiveBusy}
           onClick={goBack}
         >
           <ArrowLeft size={22} />
@@ -137,6 +196,7 @@ export default function TemplateDetailsPage() {
             type="button"
             className="template-icon-button"
             aria-label="Редактировать"
+            disabled={isArchiveBusy}
             onClick={() =>
               goToEdit(template.id)
             }
@@ -186,6 +246,37 @@ export default function TemplateDetailsPage() {
         </div>
       </section>
 
+      <button
+        type="button"
+        className="template-secondary-button"
+        disabled={isArchiveBusy}
+        aria-busy={isArchiveBusy}
+        onClick={() => void toggleArchive()}
+      >
+        {isArchiveBusy ? (
+          <LoaderCircle
+            size={18}
+            className="template-spinner"
+          />
+        ) : template.isArchived ? (
+          <ArchiveRestore size={18} />
+        ) : (
+          <Archive size={18} />
+        )}
+
+        {isArchiveBusy
+          ? 'Сохранение…'
+          : template.isArchived
+            ? 'Восстановить из архива'
+            : 'Архивировать шаблон'}
+      </button>
+
+      {archiveError && (
+        <p role="alert" className="template-archive-error">
+          {archiveError}
+        </p>
+      )}
+
       <TemplateStructure
         blocks={toTemplateInput(details).blocks}
         details={details}
@@ -195,6 +286,7 @@ export default function TemplateDetailsPage() {
         <button
           type="button"
           className="template-primary-button"
+          disabled={isArchiveBusy}
           onClick={() =>
             goToEdit(template.id)
           }

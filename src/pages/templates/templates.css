@@ -275,3 +275,10 @@
     animation: none;
   }
 }
+
+.template-archive-error {
+  margin: 0;
+  color: var(--color-danger, #dc2626);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
