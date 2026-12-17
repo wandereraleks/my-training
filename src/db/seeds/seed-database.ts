@@ -1,6 +1,10 @@
 
 import { db } from '../database';
 
+import {
+  seedExerciseCatalog,
+} from './exercise-catalog/catalog.seed';
+
 import type { UUID } from '../../entities/base';
 
 import {
@@ -111,4 +115,13 @@ export async function seedDatabase(
       await seedEquipment(userId);
     },
   );
+
+  try {
+    await seedExerciseCatalog(userId);
+  } catch (error) {
+    console.error(
+      'Ошибка импорта каталога упражнений:',
+      error,
+    );
+  }
 }

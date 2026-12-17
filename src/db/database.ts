@@ -1,4 +1,9 @@
 import type {
+  ExerciseCatalogEntry,
+  ExerciseCatalogImport,
+} from './seeds/exercise-catalog/catalog.types';
+
+import type {
   Workout,
   WorkoutBlock,
   WorkoutExercise,
@@ -63,6 +68,12 @@ export class MyTrainingDatabase extends Dexie {
   plannedSets!: Table<PlannedSet, UUID>;
   actualSets!: Table<ActualSet, UUID>;
   exerciseReplacements!: Table<ExerciseReplacement, UUID>;
+
+  exerciseCatalogEntries!:
+    Table<ExerciseCatalogEntry, UUID>;
+
+  exerciseCatalogImports!:
+    Table<ExerciseCatalogImport, UUID>;
 
   constructor() {
     super('MyTrainingDB');
@@ -157,6 +168,13 @@ export class MyTrainingDatabase extends Dexie {
             block.completedAt = null;
           });
       });
+    this.version(6).stores({
+      exerciseCatalogEntries:
+        'id, ownerId, exerciseId, &[ownerId+catalogId+exerciseKey]',
+
+      exerciseCatalogImports:
+        'id, ownerId, &[ownerId+catalogId+batchId]',
+    });
   }
 }
 
