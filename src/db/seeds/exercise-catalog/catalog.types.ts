@@ -51,6 +51,7 @@ export interface ExerciseCatalogEntry extends OwnedEntity {
   exerciseKey: string;
   exerciseId: UUID;
   batchId: string;
+  alternativeKeys?: string[];
 }
 
 export interface ExerciseCatalogImport extends OwnedEntity {

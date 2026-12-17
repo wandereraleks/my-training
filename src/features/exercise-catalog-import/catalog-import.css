@@ -1,0 +1,131 @@
+.catalog-import {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.catalog-import-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.catalog-import-button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.catalog-import-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.catalog-import-file {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 9px;
+  background: var(--background);
+  overflow-wrap: anywhere;
+}
+
+.catalog-import-file svg {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+.catalog-import-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.catalog-import-details {
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 12px;
+}
+
+.catalog-import-details summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.catalog-import-list {
+  list-style: none;
+  padding: 0;
+  margin: 10px 0 0;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.catalog-import-list li {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+
+.catalog-import-list li:last-child {
+  border-bottom: none;
+}
+
+.catalog-import-hint,
+.catalog-import-status {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.catalog-import-status.status-new {
+  color: var(--accent);
+}
+
+.catalog-import-error {
+  color: var(--danger);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.catalog-import-status.status-conflict {
+  color: var(--danger);
+}
+
+.catalog-import-equipment ul {
+  margin: 8px 0 0;
+  padding-left: 20px;
+}
+
+.catalog-import-result {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--accent);
+  border-radius: 9px;
+}
+
+.catalog-import-result svg {
+  color: var(--accent);
+}
+
+@media (prefers-color-scheme: dark) {
+  .catalog-import-button.primary {
+    color: #052e16;
+  }
+}

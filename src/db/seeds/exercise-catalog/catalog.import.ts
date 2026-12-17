@@ -1,6 +1,10 @@
 import { db } from '../../database';
 
 import {
+  equipmentRepository,
+} from '../../repositories/equipment.repository';
+
+import {
   exerciseMediaRepository,
 } from '../../repositories/exercise-media.repository';
 
@@ -51,6 +55,14 @@ import {
   validateCatalogBatch,
 } from './catalog.validation';
 
+export interface CatalogImportOptions {
+  prepareImage?: (
+    exercise: CatalogExercise,
+  ) => Promise<ProcessedImage | null>;
+
+  allowNewEquipment?: boolean;
+}
+
 export interface CatalogImportResult {
   catalogId: string;
   batchId: string;
@@ -80,7 +92,7 @@ function resolveDictionaryId(
   return matches[0].id;
 }
 
-function isCompatible(
+export function isCatalogExerciseCompatible(
   existing: Exercise,
   item: CatalogExercise,
 ): boolean {
@@ -96,6 +108,7 @@ export async function importCatalogBatch(
   userId: UUID,
   input: ExerciseCatalogBatch,
   catalogBatches: ExerciseCatalogBatch[] = [input],
+  options: CatalogImportOptions = {},
 ): Promise<CatalogImportResult> {
   const batch = validateCatalogBatch(input);
 
@@ -133,7 +146,9 @@ export async function importCatalogBatch(
     new Map<string, ProcessedImage>();
 
   for (const item of batch.exercises) {
-    const image = await prepareCatalogImage(item);
+    const image = await (
+      options.prepareImage ?? prepareCatalogImage
+    )(item);
 
     if (image) {
       preparedImages.set(
@@ -235,34 +250,6 @@ export async function importCatalogBatch(
           continue;
         }
 
-        const muscleAssignments = [
-          ...item.muscles.primary.map(name => ({
-            muscleGroupId: resolveDictionaryId(
-              muscles,
-              name,
-              'Мышцы',
-            ),
-            role: MuscleRole.PRIMARY,
-          })),
-
-          ...item.muscles.secondary.map(name => ({
-            muscleGroupId: resolveDictionaryId(
-              muscles,
-              name,
-              'Мышцы',
-            ),
-            role: MuscleRole.SECONDARY,
-          })),
-        ];
-
-        const equipmentIds = item.equipment.map(
-          name => resolveDictionaryId(
-            equipment,
-            name,
-            'Оборудование',
-          ),
-        );
-
         const matches = exercises.filter(
           exercise =>
             normalizeCatalogName(exercise.name) ===
@@ -278,7 +265,7 @@ export async function importCatalogBatch(
         let exercise = matches[0];
 
         if (exercise) {
-          if (!isCompatible(exercise, item)) {
+          if (!isCatalogExerciseCompatible(exercise, item)) {
             throw new Error(
               `Несовместимое упражнение "${item.name}".`,
             );
@@ -301,6 +288,60 @@ export async function importCatalogBatch(
 
           linkedExerciseCount += 1;
         } else {
+        const muscleAssignments = [
+          ...item.muscles.primary.map(name => ({
+            muscleGroupId: resolveDictionaryId(
+              muscles,
+              name,
+              'Мышцы',
+            ),
+            role: MuscleRole.PRIMARY,
+          })),
+
+          ...item.muscles.secondary.map(name => ({
+            muscleGroupId: resolveDictionaryId(
+              muscles,
+              name,
+              'Мышцы',
+            ),
+            role: MuscleRole.SECONDARY,
+          })),
+        ];
+
+
+          const equipmentIds: UUID[] = [];
+
+          for (const name of item.equipment) {
+            const matches = equipment.filter(
+              entry =>
+                normalizeCatalogName(entry.name) ===
+                normalizeCatalogName(name),
+            );
+
+            if (
+              matches.length === 0 &&
+              options.allowNewEquipment
+            ) {
+              const created =
+                await equipmentRepository.create(
+                  userId,
+                  { name: name.trim() },
+                );
+
+              equipment.push(created);
+              equipmentIds.push(created.id);
+              continue;
+            }
+
+            equipmentIds.push(
+              resolveDictionaryId(
+                equipment,
+                name,
+                'Оборудование',
+              ),
+            );
+          }
+
           exercise = await exerciseRepository.create(
             userId,
             {
@@ -357,6 +398,7 @@ export async function importCatalogBatch(
           batchId: batch.batchId,
           exerciseKey: item.exerciseKey,
           exerciseId: exercise.id,
+          alternativeKeys: [...item.alternativeKeys],
         };
 
         await db.exerciseCatalogEntries.add(entry);
@@ -370,15 +412,46 @@ export async function importCatalogBatch(
       // чтобы не восстанавливать удалённые пользователем
       // связи между ранее импортированными упражнениями.
 
-      for (const item of definitions) {
+      const alternativesByKey =
+        new Map<string, Set<string>>();
+
+      function registerAlternatives(
+        exerciseKey: string,
+        alternativeKeys: string[],
+      ) {
+        const keys = alternativesByKey.get(exerciseKey)
+          ?? new Set<string>();
+
+        for (const key of alternativeKeys) {
+          keys.add(key);
+        }
+
+        alternativesByKey.set(exerciseKey, keys);
+      }
+
+      for (const entry of entriesByKey.values()) {
+        registerAlternatives(
+          entry.exerciseKey,
+          entry.alternativeKeys ?? [],
+        );
+      }
+
+      for (const item of [...definitions, ...batch.exercises]) {
+        registerAlternatives(
+          item.exerciseKey,
+          item.alternativeKeys,
+        );
+      }
+
+      for (const [exerciseKey, alternativeKeys] of alternativesByKey) {
         const source =
-          entriesByKey.get(item.exerciseKey);
+          entriesByKey.get(exerciseKey);
 
         if (!source) continue;
 
-        for (const alternativeKey of item.alternativeKeys) {
+        for (const alternativeKey of alternativeKeys) {
           if (
-            !newKeys.has(item.exerciseKey) &&
+            !newKeys.has(exerciseKey) &&
             !newKeys.has(alternativeKey)
           ) {
             continue;
@@ -424,7 +497,7 @@ export async function importCatalogBatch(
               targetExercise.isUnilateral
           ) {
             throw new Error(
-              `Несовместимые альтернативы: ${item.exerciseKey} и ${alternativeKey}.`,
+              `Несовместимые альтернативы: ${exerciseKey} и ${alternativeKey}.`,
             );
           }
 
