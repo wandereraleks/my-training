@@ -30,6 +30,9 @@ import ExerciseActionDialog from
 import AddExerciseButton from
   '../../../features/workout-exercise-management/components/AddExerciseButton';
 
+import WorkoutManagementDialog from
+  '../../../features/workout-exercise-management/components/WorkoutManagementDialog';
+
 import '../../../features/workout-exercise-management/workout-exercise-management.css';
 
 import { useEffect, useRef, useState } from 'react';
@@ -753,45 +756,61 @@ export function WorkoutStructure({
                 />
               )}
 
-            {action &&
-              (action.type === 'ADD' ||
-                (action.type === 'REPLACE' && source)) && (
-                <WorkoutExercisePicker
-                  key={action.type === 'ADD'
-                    ? `add:${item.block.id}`
-                    : `replace:${source?.id}`}
-                  items={library.items}
-                  blockType={item.block.blockType}
-                  source={source}
-                  isLoading={library.isLoading}
-                  error={library.error}
-                  disabled={isManaging || management.isBusy}
-                  onConfirm={confirmSelection}
-                  onCancel={closeManagement}
-                />
-              )}
-
-            {action && source &&
-              (action.type === 'EXCLUDE' ||
-                action.type === 'REMOVE') && (
-                <ExerciseActionDialog
-                  exerciseName={source.exerciseSnapshot.name}
-                  action={action.type}
-                  disabled={isManaging || management.isBusy}
-                  error={managementError}
-                  onConfirm={() => void confirmRemoval()}
-                  onCancel={closeManagement}
-                />
-              )}
-
-            {action && action.type !== 'ADD' && !source && (
-              <button
-                type="button"
-                className="workout-management-secondary"
-                onClick={closeManagement}
+            {action && (
+              <WorkoutManagementDialog
+                title={
+                  action.type === 'ADD'
+                    ? 'Добавление упражнения'
+                    : action.type === 'REPLACE'
+                      ? 'Замена упражнения'
+                      : action.type === 'EXCLUDE'
+                        ? 'Исключение упражнения'
+                        : 'Удаление упражнения'
+                }
+                disabled={isManaging || management.isBusy}
+                onCancel={closeManagement}
               >
-                Закрыть: упражнение недоступно
-              </button>
+                {action &&
+                  (action.type === 'ADD' ||
+                    (action.type === 'REPLACE' && source)) && (
+                    <WorkoutExercisePicker
+                      key={action.type === 'ADD'
+                        ? `add:${item.block.id}`
+                        : `replace:${source?.id}`}
+                      items={library.items}
+                      blockType={item.block.blockType}
+                      source={source}
+                      isLoading={library.isLoading}
+                      error={library.error}
+                      disabled={isManaging || management.isBusy}
+                      onConfirm={confirmSelection}
+                      onCancel={closeManagement}
+                    />
+                  )}
+
+                {action && source &&
+                  (action.type === 'EXCLUDE' ||
+                    action.type === 'REMOVE') && (
+                    <ExerciseActionDialog
+                      exerciseName={source.exerciseSnapshot.name}
+                      action={action.type}
+                      disabled={isManaging || management.isBusy}
+                      error={managementError}
+                      onConfirm={() => void confirmRemoval()}
+                      onCancel={closeManagement}
+                    />
+                  )}
+
+                {action && action.type !== 'ADD' && !source && (
+                  <button
+                    type="button"
+                    className="workout-management-secondary"
+                    onClick={closeManagement}
+                  >
+                    Закрыть: упражнение недоступно
+                  </button>
+                )}
+              </WorkoutManagementDialog>
             )}
           </section>
         );

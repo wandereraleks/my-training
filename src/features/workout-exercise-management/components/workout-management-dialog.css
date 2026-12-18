@@ -1,0 +1,27 @@
+.workout-management-dialog {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  width: min(94vw, 560px);
+  max-width: none;
+  max-height: 85vh;
+  max-height: 85dvh;
+  margin: auto;
+  padding: 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 16px;
+  background: var(--surface, #fff);
+  color: var(--text, #171717);
+}
+
+.workout-management-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.workout-management-dialog .workout-exercise-selection {
+  margin: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
