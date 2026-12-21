@@ -1,3 +1,6 @@
+import WorkoutExportCard from
+  '../../features/workout-export/WorkoutExportCard';
+
 import CatalogImportCard from
   '../../features/exercise-catalog-import/components/CatalogImportCard';
 
@@ -66,6 +69,10 @@ export default function SettingsPage() {
       </section>
 
       <CatalogImportCard
+        userId={currentUser.id}
+      />
+
+      <WorkoutExportCard
         userId={currentUser.id}
       />
 
