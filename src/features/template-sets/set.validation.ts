@@ -161,13 +161,6 @@ export function validateSetDrafts(
       numeric('speedKmh', set.speedKmh, 0);
       numeric('inclinePct', set.inclinePct, 0);
 
-      numeric(
-        'restOverrideSec',
-        set.restOverrideSec,
-        0,
-        true,
-      );
-
       if (
         (set.repsMin === null) !==
         (set.repsMax === null)

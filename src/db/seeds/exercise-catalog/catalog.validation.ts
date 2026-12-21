@@ -178,13 +178,6 @@ export function validateCatalogBatch(
     );
 
     assert(
-      typeof item.defaultRestSec === 'number' &&
-      Number.isInteger(item.defaultRestSec) &&
-      item.defaultRestSec >= 0,
-      `${prefix}: некорректное время отдыха.`,
-    );
-
-    assert(
       item.weightIncrementKg === null ||
       (
         typeof item.weightIncrementKg === 'number' &&

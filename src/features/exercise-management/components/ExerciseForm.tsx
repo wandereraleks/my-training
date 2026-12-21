@@ -9,7 +9,6 @@ import {
   Accessibility,
   Dumbbell,
   BookOpen,
-  Timer,
   Save,
   Archive,
   ArchiveRestore,
@@ -45,7 +44,6 @@ import {
   ACTIVITY_OPTIONS,
   LOAD_OPTIONS,
   WEIGHT_MODE_OPTIONS,
-  REST_PRESETS,
 } from '../form.config';
 
 import FormSection from './FormSection';
@@ -90,10 +88,6 @@ export default function ExerciseForm({
     useState<UUID[]>(
       initialData?.equipmentIds ?? [],
     );
-
-  const [rest, setRest] = useState(
-    String(exercise.defaultRestSec ?? 60),
-  );
 
   const [increment, setIncrement] = useState(
     exercise.weightIncrementKg?.toString() ?? '',
@@ -169,19 +163,6 @@ export default function ExerciseForm({
 
     setError(null);
 
-    const restValue = Number(rest);
-
-    if (
-      rest.trim() === '' ||
-      !Number.isInteger(restValue) ||
-      restValue < 0
-    ) {
-      setError(
-        'Укажи корректное время отдыха',
-      );
-      return;
-    }
-
     const incrementValue =
       canProgress && increment.trim() !== ''
         ? Number(increment)
@@ -217,7 +198,6 @@ export default function ExerciseForm({
       await onSave({
         exercise: {
           ...exercise,
-          defaultRestSec: restValue,
           weightIncrementKg: incrementValue,
         },
         muscles,
@@ -420,9 +400,13 @@ export default function ExerciseForm({
         </FormSection>
 
         <FormSection
-          title="Нагрузка и отдых"
-          icon={<Timer size={20} />}
-          summary={`${rest || '—'} сек. отдыха`}
+          title="Нагрузка"
+          icon={<Dumbbell size={20} />}
+          summary={
+            exercise.isUnilateral
+              ? 'Односторонняя'
+              : 'Двусторонняя'
+          }
         >
           <label className="form-field">
             <span>Тип нагрузки</span>
@@ -487,52 +471,6 @@ export default function ExerciseForm({
 
             Раздельный учёт левой и правой стороны
           </label>
-
-          <label className="form-field">
-            <span>Отдых между подходами, сек.</span>
-
-            <input
-              type="number"
-              inputMode="numeric"
-              min={0}
-              step={1}
-              value={rest}
-              onChange={(event) =>
-                setRest(event.target.value)
-              }
-            />
-          </label>
-
-          <div className="rest-presets">
-            {REST_PRESETS.map((seconds) => (
-              <button
-                key={seconds}
-                type="button"
-                aria-pressed={
-                  rest !== '' &&
-                  Number(rest) === seconds
-                }
-                className={
-                  'rest-preset' +
-                  (
-                    rest !== '' &&
-                    Number(rest) === seconds
-                      ? ' selected'
-                      : ''
-                  )
-                }
-                onClick={() =>
-                  setRest(String(seconds))
-                }
-              >
-                {seconds} с
-              </button>
-            ))}
-          </div>
-
-          <p className="form-hint">
-            Укажи 0, если таймер отдыха не нужен.
-          </p>
 
           {canProgress && (
             <>

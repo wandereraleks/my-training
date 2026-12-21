@@ -264,7 +264,6 @@ export default function ExerciseConstructor({
       const hasSettings =
         oldExercise.sets.length > 0 ||
         oldExercise.setupId !== null ||
-        oldExercise.restOverrideSec !== null ||
         oldExercise.notes.trim() !== '';
 
       if (hasSettings) {
@@ -342,21 +341,6 @@ export default function ExerciseConstructor({
       ) {
         throw new Error(
           'Нельзя изменить связь с предыдущей версией',
-        );
-      }
-
-      const rest =
-        nextExercise.restOverrideSec;
-
-      if (
-        rest !== null &&
-        (
-          !Number.isSafeInteger(rest) ||
-          rest < 0
-        )
-      ) {
-        throw new Error(
-          'Некорректное время отдыха',
         );
       }
 

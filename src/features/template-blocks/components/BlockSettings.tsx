@@ -20,8 +20,6 @@ import {
   countRemovedRoundSets,
 } from '../block.utils';
 
-import RestInput from './RestInput';
-
 interface Props {
   block: TemplateBlockInput;
   onChange: (block: TemplateBlockInput) => void;
@@ -34,10 +32,6 @@ export default function BlockSettings({
   onClose,
 }: Props) {
   const supportsRounds = isRoundBlock(block.blockType);
-
-  const isStandaloneStretching =
-    block.blockType === 'STRETCHING' &&
-    block.exercises.length === 0;
 
   function updateRounds(nextRounds: number) {
     if (
@@ -145,45 +139,6 @@ export default function BlockSettings({
             </button>
           </div>
         </div>
-      )}
-
-      {!isStandaloneStretching && (
-        <>
-          <RestInput
-            label="Отдых между упражнениями, сек."
-            value={block.restBetweenExercisesSec}
-            onChange={value =>
-              onChange({
-                ...block,
-                restBetweenExercisesSec: value,
-              })
-            }
-          />
-
-          {supportsRounds && (
-            <RestInput
-              label="Отдых между раундами, сек."
-              value={block.restBetweenRoundsSec}
-              onChange={value =>
-                onChange({
-                  ...block,
-                  restBetweenRoundsSec: value,
-                })
-              }
-            />
-          )}
-
-          <RestInput
-            label="Отдых после блока, сек."
-            value={block.restAfterBlockSec}
-            onChange={value =>
-              onChange({
-                ...block,
-                restAfterBlockSec: value,
-              })
-            }
-          />
-        </>
       )}
 
       <button

@@ -15,20 +15,16 @@ function getComparableContent(
       name: block.name,
       blockType: block.blockType,
       rounds: block.rounds,
-      restBetweenExercisesSec:
-        block.restBetweenExercisesSec,
-      restBetweenRoundsSec:
-        block.restBetweenRoundsSec,
-      restAfterBlockSec:
-        block.restAfterBlockSec,
 
       exercises: exercises.map(({ exercise, sets }) => ({
         logicalId: exercise.logicalId,
         exerciseId: exercise.exerciseId,
         setupId: exercise.setupId,
-        exerciseSnapshot: exercise.exerciseSnapshot,
+        exerciseSnapshot: {
+          ...exercise.exerciseSnapshot,
+          defaultRestSec: 0,
+        },
         setupSnapshot: exercise.setupSnapshot,
-        restOverrideSec: exercise.restOverrideSec,
         notes: exercise.notes,
 
         sets: sets.map(set => ({
@@ -45,7 +41,6 @@ function getComparableContent(
           distanceM: set.distanceM,
           speedKmh: set.speedKmh,
           inclinePct: set.inclinePct,
-          restOverrideSec: set.restOverrideSec,
         })),
       })),
     })),

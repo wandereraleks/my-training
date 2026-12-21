@@ -207,14 +207,6 @@ export default function BilateralSetCard({
           <strong>
             {formatSummary(set, context)}
           </strong>
-
-          <span className="set-field-hint">
-            {set.restOverrideSec === null
-              ? 'Отдых наследуется'
-              : set.restOverrideSec === 0
-                ? 'Без отдыха'
-                : `Отдых: ${set.restOverrideSec} сек.`}
-          </span>
         </div>
       )}
 

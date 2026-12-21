@@ -144,7 +144,6 @@ export function arePairSideValuesEqual(
     left.durationSec === right.durationSec &&
     left.distanceM === right.distanceM &&
     left.speedKmh === right.speedKmh &&
-    left.inclinePct === right.inclinePct &&
-    left.restOverrideSec === right.restOverrideSec
+    left.inclinePct === right.inclinePct
   );
 }

@@ -67,14 +67,6 @@ export default function IntervalPhaseSelector({
           Выбери фазу интервала.
         </span>
       )}
-
-      {value === IntervalPhase.RECOVERY && (
-        <span className="set-field-hint">
-          Продолжительность восстановления
-          задаётся отдельно от отдыха
-          после подхода.
-        </span>
-      )}
     </div>
   );
 }

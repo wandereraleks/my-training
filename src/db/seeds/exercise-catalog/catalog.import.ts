@@ -356,7 +356,7 @@ export async function importCatalogBatch(
               personalNotes: '',
 
               isUnilateral: item.isUnilateral,
-              defaultRestSec: item.defaultRestSec,
+              defaultRestSec: 0,
               weightIncrementKg: item.weightIncrementKg,
               progressionEnabled: item.progressionEnabled,
             },

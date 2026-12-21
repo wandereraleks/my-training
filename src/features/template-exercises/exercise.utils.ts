@@ -106,28 +106,12 @@ export function updateExerciseDraft(
     Pick<
       TemplateExerciseInput,
       | 'setupId'
-      | 'restOverrideSec'
       | 'notes'
       | 'refreshExerciseSnapshot'
       | 'refreshSetupSnapshot'
     >
   >,
 ): TemplateExerciseDraft[] {
-  const rest = changes.restOverrideSec;
-
-  if (
-    rest !== undefined &&
-    rest !== null &&
-    (
-      !Number.isSafeInteger(rest) ||
-      rest < 0
-    )
-  ) {
-    throw new Error(
-      'Время отдыха должно быть целым неотрицательным числом',
-    );
-  }
-
   return drafts.map(draft =>
     draft.draftId === draftId
       ? {

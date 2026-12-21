@@ -197,16 +197,7 @@ class ExerciseService {
     }
 
     const defaultRestSec =
-      input.defaultRestSec ?? 60;
-
-    if (
-      !Number.isInteger(defaultRestSec) ||
-      defaultRestSec < 0
-    ) {
-      throw new Error(
-        'Время отдыха должно быть целым неотрицательным числом',
-      );
-    }
+      input.defaultRestSec ?? 0;
 
     const hasWeight =
       input.loadType === LoadType.EXTERNAL_WEIGHT ||

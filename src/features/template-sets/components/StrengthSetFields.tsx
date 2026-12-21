@@ -68,20 +68,6 @@ export default function StrengthSetFields({
         />
       )}
 
-      <SetNumberInput
-        label="Индивидуальный отдых, сек."
-        value={set.restOverrideSec}
-        min={0}
-        integer
-        disabled={disabled}
-        placeholder="Наследуется"
-        hint="Пусто — наследование. 0 — без отдыха."
-        onChange={value =>
-          onChange({
-            restOverrideSec: value,
-          })
-        }
-      />
     </fieldset>
   );
 }

@@ -119,28 +119,6 @@ export default function TemplateStructure({
                   </span>
                 )}
 
-                {block.restBetweenExercisesSec !== null && (
-                  <span className="template-item-meta">
-                    Отдых между упражнениями:{' '}
-                    {block.restBetweenExercisesSec} сек.
-                  </span>
-                )}
-
-                {isRoundBlock(block.blockType) &&
-                  block.restBetweenRoundsSec !== null && (
-                    <span className="template-item-meta">
-                      Отдых между раундами:{' '}
-                      {block.restBetweenRoundsSec} сек.
-                    </span>
-                  )}
-
-                {block.restAfterBlockSec !== null && (
-                  <span className="template-item-meta">
-                    Отдых после блока:{' '}
-                    {block.restAfterBlockSec} сек.
-                  </span>
-                )}
-
                 {block.exercises.map(
                   (exercise, exerciseIndex) => {
                     const saved = savedExercises.get(
@@ -169,13 +147,6 @@ export default function TemplateStructure({
                       {saved?.setupSnapshot && (
                         <span className="template-item-meta">
                           Настройка: {saved.setupSnapshot.name}
-                        </span>
-                      )}
-
-                      {exercise.restOverrideSec !== null && (
-                        <span className="template-item-meta">
-                          Отдых упражнения:{' '}
-                          {exercise.restOverrideSec} сек.
                         </span>
                       )}
 

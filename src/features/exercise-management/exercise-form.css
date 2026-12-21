@@ -184,8 +184,7 @@
   gap: 4px;
 }
 
-.muscle-role-button,
-.rest-preset {
+.muscle-role-button {
   min-height: 38px;
   padding: 6px 4px;
   border: 1px solid var(--color-border, #8885);
@@ -196,8 +195,7 @@
   cursor: pointer;
 }
 
-.muscle-role-button.selected,
-.rest-preset.selected {
+.muscle-role-button.selected {
   border-color: #15803d;
   background: #15803d;
   color: #fff;
@@ -235,18 +233,6 @@
 
 .equipment-options .form-checkbox {
   border-bottom: 1px solid var(--color-border, #8885);
-}
-
-.rest-presets {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.rest-preset {
-  flex: 1;
-  min-width: 46px;
-  padding: 8px;
 }
 
 .exercise-form-actions {

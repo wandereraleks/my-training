@@ -1,6 +1,5 @@
 
 import {
-  Timer,
   Dumbbell,
   TrendingUp,
   Archive,
@@ -70,18 +69,6 @@ export default function ExerciseSummary({
       )}
 
       <div className="exercise-summary-grid">
-        <div className="exercise-summary-item">
-          <Timer size={20} />
-
-          <small>Отдых</small>
-
-          <strong>
-            {exercise.defaultRestSec === 0
-              ? 'Без таймера'
-              : `${exercise.defaultRestSec} сек.`}
-          </strong>
-        </div>
-
         <div className="exercise-summary-item">
           <Dumbbell size={20} />
 

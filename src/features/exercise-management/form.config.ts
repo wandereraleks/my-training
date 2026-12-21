@@ -20,7 +20,7 @@ export const DEFAULT_EXERCISE_VALUES:
     commonMistakes: '',
     personalNotes: '',
     isUnilateral: false,
-    defaultRestSec: 60,
+    defaultRestSec: 0,
     weightIncrementKg: null,
     progressionEnabled: false,
   };
@@ -92,12 +92,4 @@ export const WEIGHT_MODE_OPTIONS = [
     value: WeightMode.STACK,
     label: 'Вес на стеке тренажёра',
   },
-];
-
-export const REST_PRESETS = [
-  30,
-  60,
-  90,
-  120,
-  180,
 ];

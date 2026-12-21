@@ -324,34 +324,26 @@ export default function SortableExerciseCard({
         </button>
       </div>
 
-      <div className="template-exercise-summary">
-        <span>
-          Отдых:{' '}
-          {exercise.restOverrideSec === null
-            ? 'По общим правилам'
-            : `${exercise.restOverrideSec} сек.`}
-        </span>
+      {(setupName || exercise.notes.trim()) && (
+        <div className="template-exercise-summary">
+          {setupName && (
+            <span>
+              Настройка: {setupName}
+            </span>
+          )}
 
-        {setupName && (
-          <span>
-            Настройка: {setupName}
-          </span>
-        )}
-
-        {exercise.notes.trim() && (
-          <span className="template-exercise-notes">
-            {exercise.notes}
-          </span>
-        )}
-      </div>
+          {exercise.notes.trim() && (
+            <span className="template-exercise-notes">
+              {exercise.notes}
+            </span>
+          )}
+        </div>
+      )}
 
       {isExpanded && (
         <TemplateExerciseSettings
           exercise={exercise}
           libraryItem={libraryItem}
-          savedExerciseSnapshot={
-            savedExerciseSnapshot
-          }
           savedSetupSnapshot={
             savedSetupSnapshot
           }

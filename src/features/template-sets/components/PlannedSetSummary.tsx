@@ -119,16 +119,6 @@ function SetValues({
           ? values.join(' · ')
           : 'Параметры не заданы'}
       </strong>
-
-      <span className="set-field-hint">
-        {set.restOverrideSec === null
-          ? 'Отдых по общим правилам'
-          : set.restOverrideSec === 0
-            ? 'Без отдыха'
-            : `Отдых: ${formatDuration(
-                set.restOverrideSec,
-              )}`}
-      </span>
     </div>
   );
 }

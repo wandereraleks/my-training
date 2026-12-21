@@ -144,12 +144,9 @@ export async function buildTemplateVersion(
       blockType: blockInput.blockType,
       sortOrder: blockIndex + 1,
       rounds: blockInput.rounds,
-      restBetweenExercisesSec:
-        blockInput.restBetweenExercisesSec,
-      restBetweenRoundsSec:
-        blockInput.restBetweenRoundsSec,
-      restAfterBlockSec:
-        blockInput.restAfterBlockSec,
+      restBetweenExercisesSec: null,
+      restBetweenRoundsSec: null,
+      restAfterBlockSec: null,
     };
 
     const exerciseDetails: TemplateExerciseDetails[] = [];
@@ -274,8 +271,7 @@ export async function buildTemplateVersion(
         exerciseSnapshot,
         setupSnapshot,
         sortOrder: exerciseIndex + 1,
-        restOverrideSec:
-          exerciseInput.restOverrideSec,
+        restOverrideSec: null,
         notes: exerciseInput.notes.trim(),
       };
 
@@ -306,7 +302,7 @@ export async function buildTemplateVersion(
           distanceM: setInput.distanceM,
           speedKmh: setInput.speedKmh,
           inclinePct: setInput.inclinePct,
-          restOverrideSec: setInput.restOverrideSec,
+          restOverrideSec: null,
         });
       }
 

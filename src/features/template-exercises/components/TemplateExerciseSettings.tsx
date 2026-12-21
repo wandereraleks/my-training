@@ -4,7 +4,6 @@ import type {
 } from '../../../entities/workout-template/inputs';
 
 import type {
-  ExerciseSnapshot,
   SetupSnapshot,
 } from '../../../entities/workout-template/snapshots';
 
@@ -12,16 +11,12 @@ import type {
   TemplateExerciseLibraryItem,
 } from '../library.types';
 
-import RestInput from
-  '../../template-blocks/components/RestInput';
-
 import ExerciseSetupSelector from
   './ExerciseSetupSelector';
 
 interface TemplateExerciseSettingsProps {
   exercise: TemplateExerciseInput;
   libraryItem?: TemplateExerciseLibraryItem;
-  savedExerciseSnapshot?: ExerciseSnapshot;
   savedSetupSnapshot?: SetupSnapshot | null;
   disabled?: boolean;
   onChange: (
@@ -33,17 +28,11 @@ interface TemplateExerciseSettingsProps {
 export default function TemplateExerciseSettings({
   exercise,
   libraryItem,
-  savedExerciseSnapshot,
   savedSetupSnapshot,
   disabled = false,
   onChange,
   onClose,
 }: TemplateExerciseSettingsProps) {
-  const defaultRestSec =
-    savedExerciseSnapshot?.defaultRestSec ??
-    libraryItem?.exercise.defaultRestSec ??
-    null;
-
   const setups = libraryItem?.setups ?? [];
 
   return (
@@ -63,27 +52,6 @@ export default function TemplateExerciseSettings({
           })
         }
       />
-
-      <RestInput
-        label="Индивидуальный отдых, сек."
-        value={exercise.restOverrideSec}
-        onChange={restOverrideSec =>
-          onChange({
-            ...exercise,
-            restOverrideSec,
-          })
-        }
-      />
-
-      {defaultRestSec !== null && (
-        <span className="template-editor-hint">
-          Базовый отдых упражнения:
-          {' '}{defaultRestSec} сек.
-          Если индивидуальное значение
-          не задано, применяются общие
-          правила отдыха.
-        </span>
-      )}
 
       <label className="template-editor-field">
         <span>Комментарий к упражнению</span>

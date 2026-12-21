@@ -22,7 +22,7 @@ export interface CatalogExercise {
   commonMistakes: string;
 
   isUnilateral: boolean;
-  defaultRestSec: number;
+  defaultRestSec?: number;
   weightIncrementKg: number | null;
   progressionEnabled: boolean;
 

@@ -67,7 +67,6 @@ function validateSet(set: TemplateSetInput): void {
   validateNumber(set.distanceM, 'Дистанция');
   validateNumber(set.speedKmh, 'Скорость');
   validateNumber(set.inclinePct, 'Наклон');
-  validateNumber(set.restOverrideSec, 'Отдых', 0, true);
 
   assert(
     (set.repsMin === null) === (set.repsMax === null),
@@ -109,21 +108,6 @@ export function validateTemplate(
       'Количество раундов должно быть положительным целым числом',
     );
 
-    validateNumber(
-      block.restBetweenExercisesSec,
-      'Отдых между упражнениями', 0, true,
-    );
-
-    validateNumber(
-      block.restBetweenRoundsSec,
-      'Отдых между раундами', 0, true,
-    );
-
-    validateNumber(
-      block.restAfterBlockSec,
-      'Отдых после блока', 0, true,
-    );
-
     const isRoundBlock =
       block.blockType === BlockType.CIRCUIT ||
       block.blockType === BlockType.SUPERSET ||
@@ -161,11 +145,6 @@ export function validateTemplate(
 
         sourceIds.add(sourceId);
       }
-
-      validateNumber(
-        exercise.restOverrideSec,
-        'Отдых после подхода', 0, true,
-      );
 
       for (const set of exercise.sets) {
         validateSet(set);
