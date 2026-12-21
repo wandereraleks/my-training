@@ -68,3 +68,17 @@
   font-size: 14px;
   overflow-wrap: anywhere;
 }
+
+.workout-export-period input {
+  display: block;
+  max-width: 100%;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+@media (max-width: 600px) {
+  .workout-export-period {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+}

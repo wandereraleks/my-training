@@ -24,6 +24,7 @@ export interface WorkoutExportRow {
   completionPercent: number;
   blockType: string;
   exerciseName: string;
+  side: string;
   reps: number | null;
   weightKg: number | null;
 }
@@ -106,6 +107,12 @@ export async function readWorkoutExportRows(
                 BLOCK_TYPE_LABELS[item.block.blockType],
               exerciseName:
                 item.exercise.exerciseSnapshot.name,
+              side:
+                set.side === 'LEFT'
+                  ? 'Левая'
+                  : set.side === 'RIGHT'
+                    ? 'Правая'
+                    : '',
               reps: set.actualReps,
               weightKg: set.actualWeightKg,
             });
@@ -201,11 +208,12 @@ export function createWorkoutExcel(
     'Выполнение плана',
     'Тип блока',
     'Упражнение',
+    'Сторона',
     'Повторения',
     'Вес, кг',
   ];
 
-  const columns = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
+  const columns = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
 
   const headerRow = `<row r="1">${headers
     .map((header, index) =>
@@ -227,9 +235,11 @@ export function createWorkoutExcel(
     }${
       textCell(`E${n}`, row.exerciseName)
     }${
-      numberCell(`F${n}`, row.reps)
+      textCell(`F${n}`, row.side)
     }${
-      numberCell(`G${n}`, row.weightKg)
+      numberCell(`G${n}`, row.reps)
+    }${
+      numberCell(`H${n}`, row.weightKg)
     }</row>`;
   }).join('');
 
@@ -237,7 +247,7 @@ export function createWorkoutExcel(
 
   const sheet = `${XML}
 <worksheet xmlns="${MAIN_NS}">
-  <dimension ref="A1:G${lastRow}"/>
+  <dimension ref="A1:H${lastRow}"/>
   <sheetViews>
     <sheetView workbookViewId="0">
       <pane ySplit="1" topLeftCell="A2"
@@ -252,10 +262,11 @@ export function createWorkoutExcel(
     <col min="3" max="3" width="23" customWidth="1"/>
     <col min="4" max="4" width="26" customWidth="1"/>
     <col min="5" max="5" width="55" customWidth="1"/>
-    <col min="6" max="7" width="15" customWidth="1"/>
+    <col min="6" max="6" width="14" customWidth="1"/>
+    <col min="7" max="8" width="15" customWidth="1"/>
   </cols>
   <sheetData>${headerRow}${dataRows}</sheetData>
-  <autoFilter ref="A1:G${lastRow}"/>
+  <autoFilter ref="A1:H${lastRow}"/>
 </worksheet>`;
 
   const styles = `${XML}
