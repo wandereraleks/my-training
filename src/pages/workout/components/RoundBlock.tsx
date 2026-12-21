@@ -33,6 +33,7 @@ import {
 
 import {
   getRoundExercise,
+  isExerciseVisible,
 } from '../round-execution';
 
 import './round-block.css';
@@ -153,7 +154,11 @@ export default function RoundBlock({
         </div>
       )}
 
-      {item.exercises.map((exercise, index) => {
+      {item.exercises
+        .filter(exercise =>
+          isExerciseVisible(exercise, workoutStatus)
+        )
+        .map((exercise, index) => {
         const roundExercise = getRoundExercise(
           exercise,
           roundNumber,

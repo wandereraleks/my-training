@@ -47,7 +47,7 @@ import { WorkoutExerciseCard } from './WorkoutExerciseCard';
 import StandaloneStretchingBlock from './StandaloneStretchingBlock';
 import RoundBlock from './RoundBlock';
 import { canAutoCollapse, canAutoExpand } from '../auto-collapse';
-import { usesRoundExecution, hasUnassignedSets, getRoundExercise, getInitialRound, findNextRound, hasPendingSets } from '../round-execution';
+import { usesRoundExecution, hasUnassignedSets, getRoundExercise, getInitialRound, findNextRound, hasPendingSets, isExerciseVisible } from '../round-execution';
 
 interface Props {
   workoutId: UUID;
@@ -160,7 +160,11 @@ export function WorkoutStructure({
   });
 
   const [expandedId, setExpandedId] = useState<UUID | null>(() => {
-    const visible = blocks.flatMap(item => getVisibleExercises(item, selectedRounds));
+    const visible = blocks
+      .flatMap(item => getVisibleExercises(item, selectedRounds))
+      .filter(exercise =>
+        isExerciseVisible(exercise, workoutStatus)
+      );
     try {
       const saved = sessionStorage.getItem(storageKey);
       if (saved === '') return null;
@@ -467,7 +471,10 @@ export function WorkoutStructure({
       if (!item || round < 1 || round > item.block.rounds) return;
 
       const selection = { ...latest.selectedRounds, [blockId]: round };
-      const exercises = getVisibleExercises(item, selection);
+      const exercises = getVisibleExercises(item, selection)
+        .filter(exercise =>
+          isExerciseVisible(exercise, latest.workoutStatus)
+        );
       const next = exercises.find(hasPendingSets) ?? exercises[0];
 
       saveRounds(selection);
@@ -711,7 +718,11 @@ export function WorkoutStructure({
                 onToggleExercise={toggleExercise}
               />
             ) : (
-              item.exercises.map((exercise, index) => (
+              item.exercises
+                .filter(exercise =>
+                  isExerciseVisible(exercise, workoutStatus)
+                )
+                .map((exercise, index) => (
                 <WorkoutExerciseCard
                   key={exercise.exercise.id}
                   item={exercise}

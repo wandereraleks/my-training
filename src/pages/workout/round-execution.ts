@@ -1,4 +1,8 @@
 import type {
+  WorkoutStatus,
+} from '../../entities/workout-types';
+
+import type {
   WorkoutBlockDetails,
   WorkoutExerciseDetails,
 } from '../../entities/workout/read-models';
@@ -118,5 +122,15 @@ export function hasUnassignedSets(
         set.roundNumber < 1 ||
         set.roundNumber > item.block.rounds,
       ),
+  );
+}
+
+export function isExerciseVisible(
+  item: WorkoutExerciseDetails,
+  workoutStatus: WorkoutStatus,
+): boolean {
+  return (
+    workoutStatus !== 'IN_PROGRESS' ||
+    item.exercise.status !== WorkoutExerciseStatus.EXCLUDED
   );
 }
